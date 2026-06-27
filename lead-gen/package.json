@@ -1,0 +1,24 @@
+{
+  "name": "lead-gen",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "ts-node src/index.ts",
+    "start:tsx": "tsx src/index.ts",
+    "serve:dashboard": "tsx src/server.ts"
+  },
+  "dependencies": {
+    "fs-extra": "^11.1.1",
+    "google-libphonenumber": "^3.2.44",
+    "node-fetch": "^3.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.2.5",
+    "playwright": "^1.60.0",
+    "ts-node": "^10.9.1",
+    "tsx": "^3.14.0",
+    "typescript": "^5.1.6"
+  }
+}

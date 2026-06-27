@@ -1,0 +1,19 @@
+{
+  "providers": {
+    "gemini": {
+      "enabled": true,
+      "apiKey": "YOUR_GEMINI_API_KEY",
+      "model": "gemini-2.0-flash"
+    },
+    "groq": {
+      "enabled": false,
+      "apiKey": "YOUR_GROQ_API_KEY",
+      "model": "llama-3.1-8b-instant"
+    },
+    "openrouter": {
+      "enabled": false,
+      "apiKey": "YOUR_OPENROUTER_API_KEY",
+      "model": "google/gemini-2.0-flash-001"
+    }
+  }
+}

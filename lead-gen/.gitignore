@@ -1,0 +1,22 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# Ruff linter cache
+.ruff_cache/
+
+# Environment / secrets
+.env
+credentials.md
+login_credentials.md
+*.vault
+
+# Browser profiles
+obsidian/user_data/
+
+# Node.js
+node_modules/
+
+# OS
+Thumbs.db
+.DS_Store

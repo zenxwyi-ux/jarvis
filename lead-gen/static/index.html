@@ -1,0 +1,2347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Obsidian — Intelligence Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+<style>
+/* ── Reset & Base ─────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg-void:      #040408;
+  --bg-base:      #080810;
+  --bg-raised:    #0d0d1a;
+  --bg-overlay:   #111124;
+  --bg-card:      #13132a;
+  --bg-card-inner:#181832;
+
+  --border-dim:   rgba(80, 80, 180, 0.12);
+  --border-mid:   rgba(100, 100, 220, 0.22);
+  --border-hi:    rgba(130, 130, 255, 0.38);
+
+  --text-primary: #e8e8f4;
+  --text-secondary:#9090b8;
+  --text-muted:   #4a4a6a;
+  --text-dim:     #2a2a48;
+
+  --accent-blue:  #4f7eff;
+  --accent-violet:#7c5cfc;
+  --accent-cyan:  #00d4ff;
+
+  --status-crit:  #ff3e5e;
+  --status-warn:  #ffaa00;
+  --status-ok:    #00e87a;
+  --status-muted: #4a4a6a;
+  --status-stand: #4f7eff;
+
+  --glow-crit:    rgba(255, 62, 94, 0.35);
+  --glow-warn:    rgba(255, 170, 0, 0.30);
+  --glow-ok:      rgba(0, 232, 122, 0.28);
+  --glow-blue:    rgba(79, 126, 255, 0.28);
+
+  --ease-spring:  cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-smooth:  cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --ease-sharp:   cubic-bezier(0.4, 0, 0.2, 1);
+
+  --nav-h: 56px;
+  --sidebar-w: 220px;
+  --radius-lg: 14px;
+  --radius-md: 10px;
+  --radius-sm: 7px;
+}
+
+html { height: 100%; }
+
+body {
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  background: var(--bg-void);
+  color: var(--text-primary);
+  height: 100%;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    radial-gradient(1px 1px at 15% 25%, rgba(79,126,255,0.18) 0%, transparent 100%),
+    radial-gradient(1px 1px at 75% 60%, rgba(124,92,252,0.14) 0%, transparent 100%),
+    radial-gradient(1px 1px at 40% 80%, rgba(0,212,255,0.10) 0%, transparent 100%),
+    radial-gradient(600px 400px at 80% 10%, rgba(79,126,255,0.04) 0%, transparent 70%),
+    radial-gradient(400px 600px at 10% 90%, rgba(124,92,252,0.04) 0%, transparent 70%);
+  pointer-events: none; z-index: 0;
+}
+
+/* ── Layout Shell ─────────────────────────────────────────────────── */
+#app { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; }
+
+/* ── Nav ──────────────────────────────────────────────────────────── */
+nav {
+  height: var(--nav-h);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 16px;
+  background: rgba(8, 8, 16, 0.85);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-bottom: 1px solid var(--border-dim);
+  flex-shrink: 0;
+  position: relative; z-index: 100;
+}
+
+.nav-logo {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 15px; font-weight: 700; letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.nav-logo svg { width: 22px; height: 22px; flex-shrink: 0; }
+
+.nav-logo-sub {
+  font-size: 10px; font-weight: 500;
+  color: var(--text-muted); letter-spacing: 0.12em; text-transform: uppercase;
+  margin-top: 1px;
+}
+
+.nav-spacer { flex: 1; }
+
+.threat-badge {
+  display: flex; align-items: center; gap: 8px;
+  padding: 5px 12px;
+  background: rgba(13, 13, 26, 0.8);
+  border: 1px solid var(--border-mid);
+  border-radius: 6px;
+  font-family: 'Space Mono', monospace;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transition: all 0.4s var(--ease-sharp);
+}
+
+.threat-badge .dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  transition: background 0.4s var(--ease-sharp), box-shadow 0.4s var(--ease-sharp);
+}
+
+.threat-badge.standby    { color: var(--status-stand); border-color: rgba(79,126,255,0.3); }
+.threat-badge.standby .dot { background: var(--status-stand); box-shadow: 0 0 8px var(--glow-blue); }
+.threat-badge.operational { color: var(--status-ok);    border-color: rgba(0,232,122,0.3); }
+.threat-badge.operational .dot { background: var(--status-ok); box-shadow: 0 0 8px var(--glow-ok); animation: pulse-ok 2s infinite; }
+.threat-badge.warning    { color: var(--status-warn);  border-color: rgba(255,170,0,0.3); }
+.threat-badge.warning .dot { background: var(--status-warn); box-shadow: 0 0 8px var(--glow-warn); animation: pulse-warn 1.5s infinite; }
+.threat-badge.critical   { color: var(--status-crit);  border-color: rgba(255,62,94,0.4); }
+.threat-badge.critical .dot { background: var(--status-crit); box-shadow: 0 0 10px var(--glow-crit); animation: pulse-crit 1s infinite; }
+
+@keyframes pulse-ok   { 0%,100%{opacity:1} 50%{opacity:0.5} }
+@keyframes pulse-warn { 0%,100%{opacity:1} 50%{opacity:0.55} }
+@keyframes pulse-crit { 0%,100%{opacity:1} 40%{opacity:0.45} }
+
+.ws-indicator {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 10px; color: var(--text-muted); letter-spacing: 0.05em;
+  font-family: 'Space Mono', monospace;
+}
+
+.ws-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--status-muted);
+  transition: background 0.3s, box-shadow 0.3s;
+}
+
+.ws-dot.live  { background: var(--status-ok);   box-shadow: 0 0 6px var(--glow-ok); }
+.ws-dot.error { background: var(--status-crit); box-shadow: 0 0 6px var(--glow-crit); }
+
+/* ── Main Body ────────────────────────────────────────────────────── */
+.body-wrap {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+}
+
+/* ── Sidebar ──────────────────────────────────────────────────────── */
+aside {
+  width: var(--sidebar-w);
+  flex-shrink: 0;
+  background: rgba(8, 8, 16, 0.7);
+  border-right: 1px solid var(--border-dim);
+  display: flex; flex-direction: column;
+  padding: 20px 12px;
+  gap: 4px;
+  overflow-y: auto;
+}
+
+.sidebar-section {
+  font-size: 9px; font-weight: 700;
+  letter-spacing: 0.15em; text-transform: uppercase;
+  color: var(--text-dim);
+  padding: 14px 10px 6px;
+}
+
+.tab-btn {
+  display: flex; align-items: center; gap: 11px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 13px; font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.22s var(--ease-sharp);
+  position: relative;
+}
+
+.tab-btn svg { width: 15px; height: 15px; flex-shrink: 0; opacity: 0.7; transition: opacity 0.2s; }
+
+.tab-btn:hover {
+  background: rgba(79, 126, 255, 0.07);
+  border-color: var(--border-dim);
+  color: var(--text-primary);
+}
+
+.tab-btn:hover svg { opacity: 1; }
+
+.tab-btn.active {
+  background: rgba(79, 126, 255, 0.12);
+  border-color: rgba(79, 126, 255, 0.28);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.tab-btn.active svg { opacity: 1; }
+
+.tab-btn.active::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 20%; bottom: 20%;
+  width: 2px; border-radius: 2px;
+  background: linear-gradient(180deg, var(--accent-blue), var(--accent-violet));
+}
+
+.sidebar-divider {
+  height: 1px;
+  background: var(--border-dim);
+  margin: 8px 10px;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 12px 10px 0;
+  font-size: 10px; color: var(--text-muted);
+  font-family: 'Space Mono', monospace;
+  line-height: 1.7;
+}
+
+/* ── Main Content ─────────────────────────────────────────────────── */
+main {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+  display: flex; flex-direction: column; gap: 20px;
+}
+
+main::-webkit-scrollbar { width: 4px; }
+main::-webkit-scrollbar-track { background: transparent; }
+main::-webkit-scrollbar-thumb { background: var(--border-mid); border-radius: 2px; }
+
+/* ── Tab Panels ───────────────────────────────────────────────────── */
+.tab-panel { display: none; flex-direction: column; gap: 20px; }
+.tab-panel.active { display: flex; animation: fadeSlide 0.3s var(--ease-smooth); }
+
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Section Title ────────────────────────────────────────────────── */
+.section-title {
+  font-size: 11px; font-weight: 700;
+  letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--text-secondary);
+  display: flex; align-items: center; gap: 8px;
+}
+
+.section-title::before {
+  content: ''; width: 3px; height: 14px; border-radius: 2px;
+  background: linear-gradient(180deg, var(--accent-blue), var(--accent-violet));
+}
+
+.section-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+
+/* ── Double-Bezel Card ────────────────────────────────────────────── */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-mid);
+  border-radius: var(--radius-lg);
+  padding: 2px;
+  box-shadow: 0 0 0 1px var(--border-dim), 0 8px 32px rgba(0,0,0,0.4);
+  transition: box-shadow 0.3s var(--ease-sharp);
+}
+
+.card:hover {
+  box-shadow: 0 0 0 1px var(--border-mid), 0 12px 40px rgba(0,0,0,0.5);
+}
+
+.card-inner {
+  background: var(--bg-card-inner);
+  border-radius: calc(var(--radius-lg) - 2px);
+  padding: 18px 20px;
+  height: 100%;
+}
+
+/* ── Bento Metrics ────────────────────────────────────────────────── */
+.metrics-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.metric-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-mid);
+  border-radius: var(--radius-lg);
+  padding: 2px;
+  box-shadow: 0 0 0 1px var(--border-dim), 0 4px 16px rgba(0,0,0,0.3);
+  transition: transform 0.25s var(--ease-spring), box-shadow 0.25s var(--ease-sharp);
+  will-change: transform;
+}
+
+.metric-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 0 1px var(--border-hi), 0 8px 24px rgba(0,0,0,0.4);
+}
+
+.metric-card-inner {
+  background: var(--bg-card-inner);
+  border-radius: calc(var(--radius-lg) - 2px);
+  padding: 16px 18px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+
+.metric-label {
+  font-size: 10px; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.metric-value {
+  font-size: 32px; font-weight: 700;
+  font-family: 'Space Mono', monospace;
+  line-height: 1;
+  transition: color 0.4s var(--ease-sharp);
+}
+
+.metric-value.v-blue   { color: var(--accent-blue); }
+.metric-value.v-crit   { color: var(--status-crit); }
+.metric-value.v-ok     { color: var(--status-ok); }
+.metric-value.v-active { color: var(--accent-cyan); }
+
+.metric-sub { font-size: 11px; color: var(--text-muted); }
+
+/* ── Progress Bar ─────────────────────────────────────────────────── */
+.progress-wrap {
+  background: rgba(0,0,0,0.4);
+  border-radius: 4px; height: 4px; overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-blue), var(--accent-violet));
+  border-radius: 4px; width: 0%;
+  transition: width 0.5s var(--ease-smooth);
+}
+
+/* ── Tables ───────────────────────────────────────────────────────── */
+.table-wrap { overflow-x: auto; margin: -2px; }
+.table-wrap::-webkit-scrollbar { height: 3px; }
+.table-wrap::-webkit-scrollbar-thumb { background: var(--border-mid); border-radius: 2px; }
+
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+
+thead th {
+  padding: 10px 14px;
+  text-align: left;
+  font-size: 9px; font-weight: 700;
+  letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border-dim);
+  white-space: nowrap;
+}
+
+tbody tr {
+  border-bottom: 1px solid rgba(80, 80, 180, 0.07);
+  transition: background 0.18s var(--ease-sharp);
+}
+
+tbody tr:hover { background: rgba(79, 126, 255, 0.05); }
+tbody tr:last-child { border-bottom: none; }
+
+tbody td { padding: 11px 14px; color: var(--text-secondary); vertical-align: middle; }
+td.td-primary { color: var(--text-primary); font-weight: 500; }
+td.td-mono { font-family: 'Space Mono', monospace; font-size: 11px; }
+
+/* ── Status Pills ─────────────────────────────────────────────────── */
+.pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 9px;
+  border-radius: 4px;
+  font-size: 10px; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  font-family: 'Space Mono', monospace;
+  white-space: nowrap;
+}
+
+.pill-crit    { background: rgba(255,62,94,0.12);   color: var(--status-crit); border: 1px solid rgba(255,62,94,0.25); }
+.pill-warn    { background: rgba(255,170,0,0.12);   color: var(--status-warn); border: 1px solid rgba(255,170,0,0.25); }
+.pill-ok      { background: rgba(0,232,122,0.10);   color: var(--status-ok);   border: 1px solid rgba(0,232,122,0.22); }
+.pill-unknown { background: rgba(74,74,106,0.15);   color: var(--text-muted);  border: 1px solid rgba(74,74,106,0.3); }
+.pill-queued  { background: rgba(79,126,255,0.10);  color: var(--accent-blue); border: 1px solid rgba(79,126,255,0.25); }
+.pill-crawling{ background: rgba(0,212,255,0.08);   color: var(--accent-cyan); border: 1px solid rgba(0,212,255,0.2); }
+.pill-done    { background: rgba(0,232,122,0.08);   color: var(--status-ok);   border: 1px solid rgba(0,232,122,0.2); }
+.pill-failed  { background: rgba(255,62,94,0.10);   color: var(--status-crit); border: 1px solid rgba(255,62,94,0.2); }
+
+.pill .dot { width: 5px; height: 5px; border-radius: 50%; }
+.pill-crit .dot    { background: var(--status-crit); box-shadow: 0 0 5px var(--glow-crit); }
+.pill-warn .dot    { background: var(--status-warn); box-shadow: 0 0 5px var(--glow-warn); }
+.pill-ok .dot      { background: var(--status-ok);   box-shadow: 0 0 5px var(--glow-ok); }
+.pill-unknown .dot { background: var(--text-muted); }
+
+/* ── Buttons ──────────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 9px 18px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 12px; font-weight: 600;
+  cursor: pointer;
+  transition: all 0.22s var(--ease-sharp);
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent-blue), var(--accent-violet));
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(79,126,255,0.3);
+}
+
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(79,126,255,0.4); }
+.btn-primary:active { transform: translateY(0); }
+
+.btn-ghost {
+  background: rgba(79,126,255,0.08);
+  border-color: var(--border-mid);
+  color: var(--text-secondary);
+}
+
+.btn-ghost:hover {
+  background: rgba(79,126,255,0.13);
+  border-color: var(--border-hi);
+  color: var(--text-primary);
+}
+
+.btn-danger {
+  background: rgba(255,62,94,0.08);
+  border-color: rgba(255,62,94,0.2);
+  color: var(--status-crit);
+}
+
+.btn-danger:hover { background: rgba(255,62,94,0.14); border-color: rgba(255,62,94,0.35); }
+
+.btn-sm { padding: 5px 11px; font-size: 11px; }
+.btn-full { width: 100%; justify-content: center; }
+
+.btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
+.btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+/* ── Forms ────────────────────────────────────────────────────────── */
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-label { font-size: 11px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.06em; }
+
+.form-input, .form-select {
+  background: rgba(0,0,0,0.35);
+  border: 1px solid var(--border-mid);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 12px;
+  padding: 9px 12px;
+  transition: border-color 0.2s var(--ease-sharp), box-shadow 0.2s var(--ease-sharp);
+  width: 100%;
+}
+
+.form-input::placeholder { color: var(--text-dim); }
+.form-input:focus, .form-select:focus {
+  outline: none;
+  border-color: rgba(79,126,255,0.5);
+  box-shadow: 0 0 0 3px rgba(79,126,255,0.1);
+}
+
+.form-row   { display: grid; grid-template-columns: 1fr 1fr;     gap: 12px; }
+.form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+.form-input.textarea { min-height: 90px; resize: vertical; font-family: 'Space Mono', monospace; font-size: 11px; }
+
+.toggle-row {
+  display: flex; align-items: center; justify-content: space-between; padding: 10px 0;
+}
+
+.toggle-label { font-size: 12px; font-weight: 500; color: var(--text-secondary); }
+.toggle-hint  { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+
+.toggle-switch { position: relative; width: 36px; height: 20px; flex-shrink: 0; }
+.toggle-switch input { opacity: 0; width: 0; height: 0; }
+
+.toggle-slider {
+  position: absolute; inset: 0;
+  background: rgba(79,79,120,0.3);
+  border: 1px solid var(--border-mid);
+  border-radius: 20px;
+  cursor: pointer;
+  transition: all 0.25s var(--ease-smooth);
+}
+
+.toggle-slider::before {
+  content: '';
+  position: absolute;
+  width: 14px; height: 14px;
+  left: 2px; top: 2px;
+  background: var(--text-muted);
+  border-radius: 50%;
+  transition: all 0.25s var(--ease-spring);
+}
+
+.toggle-switch input:checked + .toggle-slider {
+  background: rgba(79,126,255,0.25);
+  border-color: rgba(79,126,255,0.45);
+}
+
+.toggle-switch input:checked + .toggle-slider::before {
+  transform: translateX(16px);
+  background: var(--accent-blue);
+  box-shadow: 0 0 8px var(--glow-blue);
+}
+
+/* ── File Drop Zone ───────────────────────────────────────────────── */
+.drop-zone {
+  border: 1px dashed var(--border-mid);
+  border-radius: var(--radius-md);
+  padding: 28px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s var(--ease-sharp);
+  background: rgba(79,126,255,0.03);
+}
+
+.drop-zone:hover, .drop-zone.drag-over {
+  border-color: rgba(79,126,255,0.45);
+  background: rgba(79,126,255,0.07);
+}
+
+.drop-zone-icon  { font-size: 28px; margin-bottom: 8px; opacity: 0.5; }
+.drop-zone-label { font-size: 13px; color: var(--text-secondary); font-weight: 500; }
+.drop-zone-sub   { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+/* ── Live Feed ────────────────────────────────────────────────────── */
+.live-feed {
+  background: rgba(0,0,0,0.4);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  min-height: 140px;
+  max-height: 280px;
+  overflow-y: auto;
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--text-muted);
+  border: 1px solid var(--border-dim);
+}
+
+.live-feed::-webkit-scrollbar { width: 3px; }
+.live-feed::-webkit-scrollbar-thumb { background: var(--border-mid); border-radius: 2px; }
+
+.feed-line { padding: 2px 0; }
+.feed-time  { color: var(--text-dim); }
+.feed-ok    { color: var(--status-ok); }
+.feed-warn  { color: var(--status-warn); }
+.feed-crit  { color: var(--status-crit); }
+.feed-info  { color: var(--accent-blue); }
+.feed-cyan  { color: var(--accent-cyan); }
+
+/* ── Discovery Grid ───────────────────────────────────────────────── */
+.discovery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.discovery-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-mid);
+  border-radius: var(--radius-md);
+  padding: 2px;
+  box-shadow: 0 0 0 1px var(--border-dim);
+  transition: transform 0.25s var(--ease-spring), box-shadow 0.25s var(--ease-sharp);
+  opacity: 0;
+  animation: cardEnter 0.4s var(--ease-spring) forwards;
+}
+
+.discovery-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 0 1px var(--border-hi), 0 8px 24px rgba(0,0,0,0.4);
+}
+
+@keyframes cardEnter {
+  from { opacity: 0; transform: translateY(12px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.discovery-card-inner {
+  background: var(--bg-card-inner);
+  border-radius: calc(var(--radius-md) - 2px);
+  padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+
+.dc-name  { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.dc-url   { font-size: 11px; color: var(--accent-blue); font-family: 'Space Mono', monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dc-phone { font-size: 11px; color: var(--text-muted); }
+
+/* ── Score Bar ────────────────────────────────────────────────────── */
+.score-cell { display: flex; align-items: center; gap: 8px; }
+
+.score-num {
+  font-family: 'Space Mono', monospace;
+  font-size: 12px; font-weight: 700;
+  min-width: 26px;
+}
+
+.score-track {
+  width: 42px; height: 3px;
+  background: rgba(255,255,255,0.07);
+  border-radius: 2px; overflow: hidden;
+}
+
+.score-fill {
+  height: 100%; border-radius: 2px;
+  transition: width 0.5s var(--ease-smooth), background 0.5s;
+}
+
+/* ── Reveal Animation ─────────────────────────────────────────────── */
+.reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.5s var(--ease-smooth), transform 0.5s var(--ease-smooth);
+}
+
+.reveal.visible { opacity: 1; transform: translateY(0); }
+
+/* ── Row Enter ────────────────────────────────────────────────────── */
+.lead-row-enter {
+  animation: rowEnter 0.35s var(--ease-spring);
+}
+
+@keyframes rowEnter {
+  from { opacity: 0; transform: translateX(-12px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+/* ── Empty State ──────────────────────────────────────────────────── */
+.empty-state {
+  text-align: center; padding: 48px 24px; color: var(--text-muted);
+}
+
+.empty-state svg { width: 36px; height: 36px; opacity: 0.25; margin-bottom: 12px; display: block; margin-left: auto; margin-right: auto; }
+.empty-state p     { font-size: 13px; }
+.empty-state small { font-size: 11px; color: var(--text-dim); }
+
+/* ── Action Bar ───────────────────────────────────────────────────── */
+.action-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* ── Toast ────────────────────────────────────────────────────────── */
+#toast-container {
+  position: fixed; bottom: 20px; right: 20px;
+  display: flex; flex-direction: column; gap: 8px;
+  z-index: 9999; pointer-events: none;
+}
+
+.toast {
+  background: var(--bg-overlay);
+  border: 1px solid var(--border-mid);
+  border-radius: var(--radius-sm);
+  padding: 10px 16px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  animation: toastIn 0.3s var(--ease-spring), toastOut 0.3s var(--ease-smooth) 3.5s forwards;
+  pointer-events: auto;
+  max-width: 300px;
+  display: flex; align-items: center; gap: 8px;
+}
+
+.toast.t-ok   { border-color: rgba(0,232,122,0.3); }
+.toast.t-crit { border-color: rgba(255,62,94,0.35); }
+.toast.t-warn { border-color: rgba(255,170,0,0.3); }
+
+@keyframes toastIn  { from{opacity:0;transform:translateX(20px)} to{opacity:1;transform:none} }
+@keyframes toastOut { from{opacity:1} to{opacity:0;transform:translateX(20px)} }
+
+/* ── Responsive ───────────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .metrics-row { grid-template-columns: repeat(2, 1fr); }
+  .form-row-3  { grid-template-columns: 1fr 1fr; }
+  aside { width: 54px; padding: 14px 8px; }
+  .tab-btn span { display: none; }
+  .tab-btn.active::before { display: none; }
+  .sidebar-section, .sidebar-footer { display: none; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ── Nav ────────────────────────────────────────────────────────── -->
+<nav>
+  <div class="nav-logo">
+    <svg viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M11 2L20 7V15L11 20L2 15V7L11 2Z" stroke="url(#ng)" stroke-width="1.4"/>
+      <path d="M11 6L17 9.5V14.5L11 18L5 14.5V9.5L11 6Z" fill="url(#ng2)" opacity="0.2"/>
+      <circle cx="11" cy="11" r="2.5" fill="url(#ng)"/>
+      <defs>
+        <linearGradient id="ng"  x1="2"  y1="2"  x2="20" y2="20" gradientUnits="userSpaceOnUse"><stop stop-color="#4f7eff"/><stop offset="1" stop-color="#7c5cfc"/></linearGradient>
+        <linearGradient id="ng2" x1="5"  y1="6"  x2="17" y2="18" gradientUnits="userSpaceOnUse"><stop stop-color="#4f7eff"/><stop offset="1" stop-color="#7c5cfc"/></linearGradient>
+      </defs>
+    </svg>
+    <div>
+      <div>OBSIDIAN</div>
+      <div class="nav-logo-sub">Intelligence Platform</div>
+    </div>
+  </div>
+
+  <div class="nav-spacer"></div>
+
+  <div class="threat-badge standby" id="threat-badge">
+    <span class="dot"></span>
+    <span id="threat-text">STANDBY</span>
+  </div>
+
+  <div class="ws-indicator">
+    <span class="ws-dot" id="ws-dot"></span>
+    <span id="ws-label">OFFLINE</span>
+  </div>
+</nav>
+
+<!-- ── Body ───────────────────────────────────────────────────────── -->
+<div class="body-wrap">
+
+  <!-- ── Sidebar ──────────────────────────────────────────────────── -->
+  <aside>
+    <div class="sidebar-section">Operations</div>
+
+    <button class="tab-btn active" onclick="switchTab('monitor')" id="tab-monitor">
+      <svg viewBox="0 0 16 16" fill="none">
+        <circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.3"/>
+        <path d="M8 5v3.5L10 10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+      </svg>
+      <span>Monitor</span>
+    </button>
+
+    <button class="tab-btn" onclick="switchTab('discover')" id="tab-discover">
+      <svg viewBox="0 0 16 16" fill="none">
+        <circle cx="6.5" cy="6.5" r="4.5" stroke="currentColor" stroke-width="1.3"/>
+        <path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+      </svg>
+      <span>Discover</span>
+    </button>
+
+    <button class="tab-btn" onclick="switchTab('manual')" id="tab-manual">
+      <svg viewBox="0 0 16 16" fill="none">
+        <path d="M3 4h10M3 8h7M3 12h5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+      </svg>
+      <span>Manual Audit</span>
+    </button>
+
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section">Data</div>
+
+    <button class="tab-btn" onclick="switchTab('social')" id="tab-social">
+      <svg viewBox="0 0 16 16" fill="none">
+        <circle cx="8" cy="5" r="2.5" stroke="currentColor" stroke-width="1.3"/>
+        <circle cx="13" cy="11" r="2" stroke="currentColor" stroke-width="1.3"/>
+        <circle cx="3" cy="11" r="2" stroke="currentColor" stroke-width="1.3"/>
+        <path d="M8 7.5v1.5M8 9l-3.5 2M8 9l3.5 2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+      </svg>
+      <span>Social Sentinel</span>
+    </button>
+
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section">Data</div>
+
+    <button class="tab-btn" onclick="switchTab('leads')" id="tab-leads">
+      <svg viewBox="0 0 16 16" fill="none">
+        <rect x="2" y="3" width="12" height="10" rx="1.5" stroke="currentColor" stroke-width="1.3"/>
+        <path d="M2 7h12M6 3v10" stroke="currentColor" stroke-width="1.3"/>
+      </svg>
+      <span>Leads</span>
+    </button>
+
+    <div class="sidebar-footer">
+      v2.0.0-retainer<br/>
+      Groq · PSI · SERP
+    </div>
+  </aside>
+
+  <!-- ── Main ─────────────────────────────────────────────────────── -->
+  <main id="main-content">
+
+    <!-- ════════════════════════════════════════════════════════════
+         MONITOR TAB
+    ════════════════════════════════════════════════════════════ -->
+    <div class="tab-panel active" id="panel-monitor">
+
+      <!-- Bento Metrics -->
+      <div class="metrics-row reveal">
+        <div class="metric-card">
+          <div class="metric-card-inner">
+            <div class="metric-label">Monitored</div>
+            <div class="metric-value v-blue" id="m-total">0</div>
+            <div class="metric-sub">retainer clients</div>
+          </div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-card-inner">
+            <div class="metric-label">Critical</div>
+            <div class="metric-value v-crit" id="m-critical">0</div>
+            <div class="metric-sub">need attention</div>
+          </div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-card-inner">
+            <div class="metric-label">Healthy</div>
+            <div class="metric-value v-ok" id="m-healthy">0</div>
+            <div class="metric-sub">all systems green</div>
+          </div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-card-inner">
+            <div class="metric-label">Active Scan</div>
+            <div class="metric-value v-active" id="m-active">—</div>
+            <div class="metric-sub" id="m-active-sub">idle</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Retainer Table Card -->
+      <div class="card reveal">
+        <div class="card-inner">
+          <div class="section-header" style="margin-bottom:16px;">
+            <div class="section-title">Retainer Clients</div>
+            <div class="action-bar">
+              <button class="btn btn-ghost btn-sm" id="btn-run-monitor" onclick="runMonitorCycle()">
+                <svg viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.3"/><path d="M7 4.5v2.8l1.8 1.8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+                Run Cycle
+              </button>
+              <button class="btn btn-primary btn-sm" onclick="toggleAddRetainer()">
+                <svg viewBox="0 0 14 14" fill="none"><path d="M7 2v10M2 7h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                Add Client
+              </button>
+            </div>
+          </div>
+
+          <!-- Add Retainer Form -->
+          <div id="add-retainer-form" style="display:none; margin-bottom:18px;">
+            <div style="background:rgba(0,0,0,0.3); border:1px solid var(--border-dim); border-radius:var(--radius-md); padding:16px; display:flex; flex-direction:column; gap:12px;">
+              <div class="form-row-3">
+                <div class="form-group">
+                  <label class="form-label">Business Name</label>
+                  <input class="form-input" id="r-name" placeholder="Acme Dental" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Website URL</label>
+                  <input class="form-input" id="r-url" placeholder="https://acmedental.com" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Target Keyword</label>
+                  <input class="form-input" id="r-keyword" placeholder="dentist near me" />
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button class="btn btn-primary" onclick="addRetainer()">Add to Retainer</button>
+                <button class="btn btn-ghost" onclick="toggleAddRetainer()">Cancel</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Retainer Health Table -->
+          <div class="table-wrap">
+            <table id="retainer-table">
+              <thead>
+                <tr>
+                  <th>Business</th>
+                  <th>Domain</th>
+                  <th>Keyword</th>
+                  <th>Rank</th>
+                  <th>Mobile PSI</th>
+                  <th>Status</th>
+                  <th>Last Audit</th>
+                  <th>Audits</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="retainer-tbody">
+                <tr id="retainer-empty">
+                  <td colspan="9">
+                    <div class="empty-state">
+                      <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.3"/><path d="M12 8v4.5L15 15" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+                      <p>No retainer clients yet</p>
+                      <small>Add a client above or run an audit with Monitor Mode enabled</small>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Cycle Progress -->
+          <div id="cycle-progress" style="display:none; margin-top:14px;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+              <span style="font-size:11px;color:var(--text-muted);">Monitor Cycle</span>
+              <span style="font-size:11px;font-family:'Space Mono',monospace;color:var(--accent-blue);" id="cycle-progress-label">0 / 0</span>
+            </div>
+            <div class="progress-wrap">
+              <div class="progress-bar" id="cycle-progress-bar"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Activity Log -->
+      <div class="card reveal">
+        <div class="card-inner">
+          <div class="section-header" style="margin-bottom:12px;">
+            <div class="section-title">Activity Log</div>
+            <button class="btn btn-ghost btn-sm" onclick="clearLog('monitor-feed')">Clear</button>
+          </div>
+          <div class="live-feed" id="monitor-feed">
+            <div class="feed-line"><span class="feed-info">Obsidian Intelligence Platform initialized.</span></div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /panel-monitor -->
+
+
+    <!-- ════════════════════════════════════════════════════════════
+         DISCOVER TAB
+    ════════════════════════════════════════════════════════════ -->
+    <div class="tab-panel" id="panel-discover">
+
+      <div class="card reveal">
+        <div class="card-inner">
+          <div class="section-title" style="margin-bottom:16px;">Discovery Engine</div>
+
+          <div class="form-row" style="margin-bottom:12px;">
+            <div class="form-group">
+              <label class="form-label">Niche / Business Type</label>
+              <input class="form-input" id="d-niche" placeholder="dentist, plumber, roofing contractor…" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">City / Region</label>
+              <input class="form-input" id="d-city" placeholder="Austin TX, London UK…" />
+            </div>
+          </div>
+
+          <div class="form-row" style="margin-bottom:16px;">
+            <div class="form-group">
+              <label class="form-label">SERP Keyword <span style="color:var(--text-dim);font-weight:400;">(optional)</span></label>
+              <input class="form-input" id="d-keyword" placeholder="best dentist austin tx" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Max Results</label>
+              <input class="form-input" id="d-max" type="number" value="20" min="1" max="100" />
+            </div>
+          </div>
+
+          <div class="toggle-row" style="margin-bottom:16px; border-top:1px solid var(--border-dim); padding-top:14px;">
+            <div>
+              <div class="toggle-label">Auto-Audit Discovered Leads</div>
+              <div class="toggle-hint">Queue all discovered URLs into the audit pipeline immediately</div>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="d-auto-audit" checked />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <button class="btn btn-primary btn-full" id="btn-discover" onclick="startDiscovery()">
+            <svg viewBox="0 0 14 14" fill="none"><circle cx="6" cy="6" r="4" stroke="currentColor" stroke-width="1.3"/><path d="M10 10L13 13" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+            Initiate Discovery
+          </button>
+        </div>
+      </div>
+
+      <!-- Discovery Results -->
+      <div class="card reveal">
+        <div class="card-inner">
+          <div class="section-header" style="margin-bottom:14px;">
+            <div class="section-title">Discovery Feed</div>
+            <span style="font-size:11px;color:var(--text-muted);" id="d-count">0 found</span>
+          </div>
+
+          <div id="d-progress-wrap" style="display:none; margin-bottom:14px;">
+            <div class="progress-wrap">
+              <div class="progress-bar" id="d-progress-bar" style="width:30%;animation:dAnim 1.8s var(--ease-smooth) infinite alternate;"></div>
+            </div>
+          </div>
+
+          <div id="d-grid" class="discovery-grid">
+            <div class="empty-state" id="d-empty" style="grid-column:1/-1;">
+              <svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.3"/><path d="M16 16L21 21" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+              <p>No leads discovered yet</p>
+              <small>Enter a niche and city above to start scanning Google Maps</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card reveal">
+        <div class="card-inner">
+          <div class="section-title" style="margin-bottom:12px;">Live Activity</div>
+          <div class="live-feed" id="discover-feed">
+            <div class="feed-line"><span class="feed-info">Discovery engine ready.</span></div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /panel-discover -->
+
+
+    <!-- ════════════════════════════════════════════════════════════
+         MANUAL AUDIT TAB
+    ════════════════════════════════════════════════════════════ -->
+    <div class="tab-panel" id="panel-manual">
+
+      <div class="card reveal">
+        <div class="card-inner">
+          <div class="section-title" style="margin-bottom:16px;">Manual Audit Configuration</div>
+
+          <div class="form-group" style="margin-bottom:12px;">
+            <label class="form-label">Target URLs <span style="color:var(--text-dim);font-weight:400;">(one per line)</span></label>
+            <textarea class="form-input textarea" id="m-urls" placeholder="https://example.com&#10;https://target-site.com"></textarea>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+            <div style="flex:1;height:1px;background:var(--border-dim);"></div>
+            <span style="font-size:11px;color:var(--text-dim);font-weight:600;letter-spacing:0.06em;">OR</span>
+            <div style="flex:1;height:1px;background:var(--border-dim);"></div>
+          </div>
+
+          <div class="drop-zone" id="drop-zone"
+               onclick="document.getElementById('file-input').click()"
+               ondragover="event.preventDefault();this.classList.add('drag-over')"
+               ondragleave="this.classList.remove('drag-over')"
+               ondrop="handleFileDrop(event)">
+            <input type="file" id="file-input" accept=".txt,.csv" style="display:none" onchange="handleFileSelect(event)" />
+            <div class="drop-zone-icon">📁</div>
+            <div class="drop-zone-label">Drop a .txt or .csv file here</div>
+            <div class="drop-zone-sub">One URL per line · UTF-8 encoded</div>
+          </div>
+
+          <div class="form-row" style="margin-top:16px; margin-bottom:14px;">
+            <div class="form-group">
+              <label class="form-label">SERP Keyword <span style="color:var(--text-dim);font-weight:400;">(optional)</span></label>
+              <input class="form-input" id="m-keyword" placeholder="plumber london" />
+            </div>
+          </div>
+
+          <div class="toggle-row" style="border-top:1px solid var(--border-dim); border-bottom:1px solid var(--border-dim); padding:14px 0; margin-bottom:18px;">
+            <div>
+              <div class="toggle-label">Monitor Mode</div>
+              <div class="toggle-hint">Add all audited URLs to the retainer registry upon completion</div>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="m-monitor-mode" />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div id="m-progress-wrap" style="display:none; margin-bottom:16px;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+              <span style="font-size:11px;color:var(--text-muted);">Batch Progress</span>
+              <span style="font-size:11px;font-family:'Space Mono',monospace;color:var(--accent-blue);" id="m-progress-label">0 / 0</span>
+            </div>
+            <div class="progress-wrap">
+              <div class="progress-bar" id="m-progress-bar"></div>
+            </div>
+          </div>
+
+          <button class="btn btn-primary btn-full" id="btn-start" onclick="startAudit()">
+            <svg viewBox="0 0 14 14" fill="none"><polygon points="4,2 12,7 4,12" fill="currentColor"/></svg>
+            Launch Audit
+          </button>
+        </div>
+      </div>
+
+      <div class="card reveal">
+        <div class="card-inner">
+          <div class="section-header" style="margin-bottom:12px;">
+            <div class="section-title">Audit Stream</div>
+            <button class="btn btn-ghost btn-sm" onclick="clearLog('manual-feed')">Clear</button>
+          </div>
+          <div class="live-feed" id="manual-feed">
+            <div class="feed-line"><span class="feed-info">Awaiting audit targets.</span></div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /panel-manual -->
+
+
+    <!-- ════════════════════════════════════════════════════════════
+         SOCIAL SENTINEL TAB
+    ════════════════════════════════════════════════════════════ -->
+    <div class="tab-panel" id="panel-social">
+
+      <!-- Session Status Bar -->
+      <div class="card reveal" id="social-session-card">
+        <div class="card-inner">
+          <div class="section-header" style="margin-bottom:14px;">
+            <div class="section-title">Session Status</div>
+            <div class="action-bar">
+              <button class="btn btn-ghost btn-sm" onclick="refreshSessionStatus()">
+                <svg viewBox="0 0 14 14" fill="none"><path d="M12 7A5 5 0 1 1 7 2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M7 2l2-2M7 2l2 2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Refresh
+              </button>
+              <button class="btn btn-ghost btn-sm" onclick="triggerOnboarding()">
+                <svg viewBox="0 0 14 14" fill="none"><path d="M7 2v10M2 7h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                Onboard Now
+              </button>
+            </div>
+          </div>
+          <div style="display:flex; gap:12px; flex-wrap:wrap;" id="session-status-row">
+            <div class="session-platform-badge" id="ss-x">
+              <span class="ss-dot"></span>
+              <span class="ss-icon">𝕏</span>
+              <span class="ss-label">X / Twitter</span>
+              <span class="ss-status">—</span>
+            </div>
+            <div class="session-platform-badge" id="ss-reddit">
+              <span class="ss-dot"></span>
+              <span class="ss-icon">🤖</span>
+              <span class="ss-label">Reddit</span>
+              <span class="ss-status">—</span>
+            </div>
+            <div class="session-platform-badge" id="ss-instagram">
+              <span class="ss-dot"></span>
+              <span class="ss-icon">📷</span>
+              <span class="ss-label">Instagram</span>
+              <span class="ss-status">—</span>
+            </div>
+          </div>
+          <div id="onboarding-hint" style="display:none; margin-top:12px; padding:10px 14px; background:rgba(255,170,0,0.07); border:1px solid rgba(255,170,0,0.2); border-radius:var(--radius-sm); font-size:11px; color:var(--status-warn);">
+            ⚠ Place a <code style="background:rgba(0,0,0,0.3);padding:1px 5px;border-radius:3px;">login_credentials.md</code> file in the project root, then click "Onboard Now" to provision sessions.
+          </div>
+        </div>
+      </div>
+
+      <!-- Scan Config -->
+      <div class="card reveal">
+        <div class="card-inner">
+          <div class="section-title" style="margin-bottom:16px;">Authority Leak Scanner</div>
+
+          <div class="form-row" style="margin-bottom:12px;">
+            <div class="form-group">
+              <label class="form-label">Niche / Industry</label>
+              <input class="form-input" id="ss-niche" placeholder="fitness coach, real estate agent…" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">City / Region</label>
+              <input class="form-input" id="ss-city" placeholder="Chicago IL, Dubai UAE…" />
+            </div>
+          </div>
+
+          <div class="form-row" style="margin-bottom:14px;">
+            <div class="form-group">
+              <label class="form-label">Platforms</label>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:4px;" id="ss-platform-checkboxes">
+                <label class="platform-check"><input type="checkbox" value="x" checked /> <span>𝕏 X / Twitter</span></label>
+                <label class="platform-check"><input type="checkbox" value="reddit" checked /> <span>Reddit</span></label>
+                <label class="platform-check"><input type="checkbox" value="instagram" checked /> <span>Instagram</span></label>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Max Profiles / Platform</label>
+              <input class="form-input" id="ss-max" type="number" value="10" min="1" max="50" />
+            </div>
+          </div>
+
+          <div class="toggle-row" style="border-top:1px solid var(--border-dim);border-bottom:1px solid var(--border-dim);padding:14px 0;margin-bottom:18px;">
+            <div>
+              <div class="toggle-label">Park Drafts In-Platform</div>
+              <div class="toggle-hint">Opens DM compose window and parks the PAS draft — does NOT send</div>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="ss-park-drafts" />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div id="ss-progress-wrap" style="display:none;margin-bottom:16px;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+              <span style="font-size:11px;color:var(--text-muted);">Scanning Profiles</span>
+              <span style="font-size:11px;font-family:'Space Mono',monospace;color:var(--accent-blue);" id="ss-progress-label">0 profiled</span>
+            </div>
+            <div class="progress-wrap"><div class="progress-bar" id="ss-progress-bar" style="width:20%;animation:dAnim 2.5s var(--ease-smooth) infinite alternate;"></div></div>
+          </div>
+
+          <button class="btn btn-primary btn-full" id="btn-social-scan" onclick="startSocialScan()">
+            <svg viewBox="0 0 14 14" fill="none"><circle cx="8" cy="5" r="2.5" stroke="currentColor" stroke-width="1.3"/><circle cx="12" cy="10" r="1.7" stroke="currentColor" stroke-width="1.3"/><circle cx="3" cy="10" r="1.7" stroke="currentColor" stroke-width="1.3"/><path d="M8 7.5L3 10M8 7.5L12 10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+            Run Authority Leak Scan
+          </button>
+        </div>
+      </div>
+
+      <!-- Profile Audit Results -->
+      <div class="card reveal">
+        <div class="card-inner">
+          <div class="section-header" style="margin-bottom:14px;">
+            <div class="section-title">Profile Audits</div>
+            <button class="btn btn-ghost btn-sm" onclick="loadSocialDrafts()">
+              <svg viewBox="0 0 14 14" fill="none"><path d="M12 7A5 5 0 1 1 7 2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M7 2l2-2M7 2l2 2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Refresh
+            </button>
+            <span style="font-size:11px;color:var(--text-muted);" id="ss-count">0 profiles</span>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Platform</th>
+                  <th>Handle</th>
+                  <th>Link-in-Bio</th>
+                  <th>Followers</th>
+                  <th>Authority Score</th>
+                  <th>Leaks</th>
+                  <th>Draft</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="social-tbody">
+                <tr id="social-empty">
+                  <td colspan="8">
+                    <div class="empty-state">
+                      <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.3"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+                      <p>No profile audits yet</p>
+                      <small>Configure a niche + city and run the scanner</small>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Draft Preview Modal (hidden by default) -->
+      <div id="draft-modal" style="display:none; position:fixed;inset:0;z-index:1000;background:rgba(4,4,8,0.85);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:none;align-items:center;justify-content:center;">
+        <div style="background:var(--bg-card);border:1px solid var(--border-hi);border-radius:var(--radius-lg);padding:2px;max-width:560px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,0.6);">
+          <div style="background:var(--bg-card-inner);border-radius:calc(var(--radius-lg) - 2px);padding:22px 24px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+              <div class="section-title">PAS Draft — <span id="modal-handle" style="color:var(--accent-blue);">@handle</span></div>
+              <button class="btn btn-ghost btn-sm" onclick="closeDraftModal()">✕ Close</button>
+            </div>
+            <div style="background:rgba(0,0,0,0.4);border:1px solid var(--border-dim);border-radius:var(--radius-sm);padding:16px;font-family:'Space Mono',monospace;font-size:12px;line-height:1.7;color:var(--text-secondary);white-space:pre-wrap;max-height:320px;overflow-y:auto;" id="modal-draft-body"></div>
+            <div style="display:flex;gap:8px;margin-top:14px;">
+              <button class="btn btn-ghost" onclick="copyDraft()">
+                <svg viewBox="0 0 14 14" fill="none"><rect x="4" y="4" width="8" height="8" rx="1" stroke="currentColor" stroke-width="1.3"/><path d="M2 10V3a1 1 0 0 1 1-1h7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+                Copy
+              </button>
+              <button class="btn btn-primary" id="btn-send-dm" onclick="sendDM()" style="display:none;">
+                <svg viewBox="0 0 14 14" fill="none"><path d="M1 7l12 6M12 1L7 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Send DM
+              </button>
+              <div style="margin-left:auto;font-size:11px;color:var(--text-muted);align-self:center;" id="modal-status">Draft parks in DM compose only</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Activity Log -->
+      <div class="card reveal">
+        <div class="card-inner">
+          <div class="section-header" style="margin-bottom:12px;">
+            <div class="section-title">Sentinel Log</div>
+            <button class="btn btn-ghost btn-sm" onclick="clearLog('social-feed')">Clear</button>
+          </div>
+          <div class="live-feed" id="social-feed">
+            <div class="feed-line"><span class="feed-info">Social Sentinel ready.</span></div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /panel-social -->
+
+
+    <!-- ════════════════════════════════════════════════════════════
+         LEADS TAB
+    ════════════════════════════════════════════════════════════ -->
+    <div class="tab-panel" id="panel-leads">
+
+      <div class="card reveal">
+        <div class="card-inner">
+          <div class="section-header" style="margin-bottom:16px;">
+            <div class="section-title">Audit Results</div>
+            <div class="action-bar">
+              <a href="/export/csv" class="btn btn-ghost btn-sm" download>
+                <svg viewBox="0 0 14 14" fill="none"><path d="M7 2v7M4 7l3 3 3-3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 12h10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+                Export CSV
+              </a>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Business</th>
+                  <th>URL</th>
+                  <th>Mobile PSI</th>
+                  <th>SERP Rank</th>
+                  <th>Leaks</th>
+                  <th>Status</th>
+                  <th>Critical</th>
+                  <th>Gmail</th>
+                  <th>PDF</th>
+                </tr>
+              </thead>
+              <tbody id="leads-tbody">
+                <tr id="leads-empty">
+                  <td colspan="9">
+                    <div class="empty-state">
+                      <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" stroke-width="1.3"/><path d="M3 9h18M9 3v18" stroke="currentColor" stroke-width="1.3"/></svg>
+                      <p>No audit results yet</p>
+                      <small>Run a manual audit or discovery to generate leads</small>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /panel-leads -->
+
+  </main>
+</div><!-- /body-wrap -->
+</div><!-- /app -->
+
+<div id="toast-container"></div>
+
+<style>
+@keyframes dAnim { from{width:15%} to{width:75%} }
+
+/* ── Session Platform Badge ──────────────────────────────────────── */
+.session-platform-badge {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 14px;
+  background: rgba(0,0,0,0.3);
+  border: 1px solid var(--border-dim);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  transition: border-color 0.3s var(--ease-sharp);
+}
+
+.session-platform-badge.active   { border-color: rgba(0,232,122,0.3); }
+.session-platform-badge.inactive { border-color: rgba(255,62,94,0.25); }
+
+.ss-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--text-dim);
+  transition: background 0.3s, box-shadow 0.3s;
+  flex-shrink: 0;
+}
+
+.session-platform-badge.active .ss-dot   { background: var(--status-ok);   box-shadow: 0 0 6px var(--glow-ok); }
+.session-platform-badge.inactive .ss-dot { background: var(--status-crit);  box-shadow: 0 0 6px var(--glow-crit); }
+
+.ss-icon   { font-size: 14px; }
+.ss-label  { color: var(--text-secondary); font-weight: 500; }
+.ss-status { font-family: 'Space Mono', monospace; font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-left: 4px; }
+
+.session-platform-badge.active   .ss-status { color: var(--status-ok); }
+.session-platform-badge.inactive .ss-status { color: var(--status-crit); }
+
+/* ── Platform Checkbox ───────────────────────────────────────────── */
+.platform-check {
+  display: flex; align-items: center; gap: 7px;
+  padding: 6px 12px;
+  background: rgba(0,0,0,0.25);
+  border: 1px solid var(--border-dim);
+  border-radius: var(--radius-sm);
+  font-size: 12px; font-weight: 500; color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.18s var(--ease-sharp);
+}
+
+.platform-check:hover { border-color: var(--border-mid); color: var(--text-primary); }
+.platform-check input { accent-color: var(--accent-blue); cursor: pointer; }
+
+/* ── Authority Score Bar ─────────────────────────────────────────── */
+.auth-score-wrap { display: flex; align-items: center; gap: 8px; }
+
+.auth-score-track {
+  width: 52px; height: 4px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 2px; overflow: hidden;
+}
+
+.auth-score-fill { height: 100%; border-radius: 2px; transition: width 0.5s var(--ease-smooth); }
+
+/* ── Profile Leak Chips ──────────────────────────────────────────── */
+.leak-chip {
+  display: inline-block;
+  font-size: 9px; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  font-family: 'Space Mono', monospace;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: rgba(255,62,94,0.10);
+  color: var(--status-crit);
+  border: 1px solid rgba(255,62,94,0.2);
+  white-space: nowrap;
+  cursor: default;
+}
+
+.platform-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+  font-family: 'Space Mono', monospace;
+}
+
+.pb-x         { background: rgba(0,0,0,0.5);       color: var(--text-primary); border: 1px solid rgba(255,255,255,0.15); }
+.pb-reddit    { background: rgba(255,69,0,0.12);    color: #ff6314;             border: 1px solid rgba(255,69,0,0.25); }
+.pb-instagram { background: rgba(193,53,132,0.12);  color: #e1306c;             border: 1px solid rgba(193,53,132,0.25); }
+</style>
+
+<script>
+'use strict';
+
+// ── State ────────────────────────────────────────────────────────────
+const state = {
+  ws: null,
+  wsReconnectTimer: null,
+  wsReconnectDelay: 2000,
+  batchTotal: 0,
+  batchDone: 0,
+  cycleDone: 0,
+  cycleTotal: 0,
+  retainerLeads: {},
+  leadsMap: {},
+  discoveredCount: 0,
+};
+
+// ── Tab Switching ────────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  const panel = document.getElementById('panel-' + name);
+  const btn   = document.getElementById('tab-' + name);
+  if (panel) panel.classList.add('active');
+  if (btn)   btn.classList.add('active');
+  if (name === 'leads')   loadLeads();
+  if (name === 'monitor') loadRetainerLeads();
+  if (name === 'social')  loadSocialDrafts();
+  // Re-observe reveals
+  setTimeout(() => {
+    document.querySelectorAll('.reveal:not(.visible)').forEach(el => revealObserver.observe(el));
+  }, 60);
+}
+
+// ── WebSocket ────────────────────────────────────────────────────────
+function wsConnect() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  const ws = new WebSocket(proto + '://' + location.host + '/ws');
+  state.ws = ws;
+
+  ws.onopen = () => {
+    setWsStatus('live');
+    feedLog('monitor-feed', 'WebSocket connected — streaming live.', 'info');
+    clearTimeout(state.wsReconnectTimer);
+    state.wsReconnectDelay = 2000;
+  };
+
+  ws.onmessage = (e) => {
+    try { handleWsEvent(JSON.parse(e.data)); } catch (_) {}
+  };
+
+  ws.onclose = () => {
+    setWsStatus('error');
+    const secs = Math.round(state.wsReconnectDelay / 1000);
+    feedLog('monitor-feed', 'WebSocket disconnected. Reconnecting in ' + secs + 's…', 'warn');
+    state.wsReconnectTimer = setTimeout(() => {
+      state.wsReconnectDelay = Math.min(state.wsReconnectDelay * 1.6, 30000);
+      wsConnect();
+    }, state.wsReconnectDelay);
+  };
+
+  ws.onerror = () => ws.close();
+}
+
+function setWsStatus(s) {
+  const dot = document.getElementById('ws-dot');
+  const lbl = document.getElementById('ws-label');
+  dot.className = 'ws-dot' + (s === 'live' ? ' live' : s === 'error' ? ' error' : '');
+  lbl.textContent = s === 'live' ? 'LIVE' : s === 'error' ? 'ERROR' : 'OFFLINE';
+}
+
+// ── WS Event Router ──────────────────────────────────────────────────
+function handleWsEvent(msg) {
+  const { event, payload } = msg;
+// 1. Handle Social Sentinel Events
+    if (event === 'social_log') {
+        feedLog('social-feed', payload.msg, payload.level || 'info');
+        return;
+    }
+    if (event === 'social_scan_started') {
+        feedLog('social-feed', 'Scan started: "' + payload.niche + '" / ' + payload.city + ' - platforms: ' + payload.platforms.join(', '), 'info');
+        document.getElementById('ss-progress-wrap').style.display = 'block';
+        setEl('ss-progress-label', '0 profiled');
+        setEl('ss-count', '0 profiles');
+        return;
+    }
+    if (event === 'social_profile_audited') {
+        const p = payload;
+        const empty = document.getElementById('social-empty');
+        if (empty) empty.remove();
+        insertSocialProfileRow(p);
+        const currentCount = parseInt(document.getElementById('ss-count').textContent) || 0;
+        setEl('ss-progress-label', (currentCount + 1) + ' profiled');
+        setEl('ss-count', (currentCount + 1) + ' profiles');
+        feedLog('social-feed', '&#10003; @' + p.handle + ' [' + p.platform + '] score=' + p.authority_score, 'ok');
+        return;
+    }
+  switch (event) {
+
+    case 'monitor_summary':
+      updateMetrics(payload);
+      setThreatLevel(payload.threat_level);
+      break;
+
+    case 'retainer_added':
+      state.retainerLeads[payload.url] = payload;
+      renderRetainerRow(payload, true);
+      updateMetrics(null);
+      toast('Retainer added: ' + payload.business_name, 'ok');
+      break;
+
+    case 'retainer_removed':
+      delete state.retainerLeads[payload.url];
+      const rem = document.getElementById('rr-' + safeId(payload.url));
+      if (rem) rem.remove();
+      updateMetrics(null);
+      showRetainerEmpty();
+      break;
+
+    case 'retainer_updated':
+      if (payload.lead) {
+        state.retainerLeads[payload.lead.url] = payload.lead;
+        renderRetainerRow(payload.lead, false);
+      }
+      updateMetrics(payload);
+      setThreatLevel(payload.threat_level);
+      feedLog('monitor-feed',
+        'Retainer updated: ' + (payload.lead && (payload.lead.business_name || payload.lead.url)) +
+        ' — ' + (payload.lead && payload.lead.monitor_status),
+        statusLogClass(payload.lead && payload.lead.monitor_status));
+      break;
+
+    case 'monitor_cycle_started':
+      state.cycleTotal = payload.count;
+      state.cycleDone  = 0;
+      document.getElementById('cycle-progress').style.display = 'block';
+      updateCycleProgress();
+      feedLog('monitor-feed', 'Monitor cycle started — ' + payload.count + ' client(s).', 'info');
+      document.getElementById('btn-run-monitor').disabled = true;
+      setEl('m-active', '●');
+      setEl('m-active-sub', 'cycling');
+      break;
+
+    case 'monitor_lead_started':
+      state.cycleDone++;
+      updateCycleProgress();
+      feedLog('monitor-feed', '→ Scanning: ' + (payload.business_name || payload.url), 'cyan');
+      break;
+
+    case 'monitor_cycle_complete':
+      state.cycleDone = state.cycleTotal;
+      updateCycleProgress();
+      setTimeout(() => { document.getElementById('cycle-progress').style.display = 'none'; }, 2500);
+      updateMetrics(payload);
+      setThreatLevel(payload.threat_level);
+      feedLog('monitor-feed', 'Cycle complete. Threat: ' + payload.threat_level, 'ok');
+      document.getElementById('btn-run-monitor').disabled = false;
+      setEl('m-active', '—');
+      setEl('m-active-sub', 'idle');
+      toast('Monitor cycle complete', 'ok');
+      break;
+
+    case 'lead_started':
+      state.batchTotal = payload.total;
+      ensureLeadRow(payload.url);
+      updateBatchProgress();
+      feedLog('manual-feed', 'Started: ' + payload.url, 'info');
+      setEl('m-active', state.batchTotal);
+      setEl('m-active-sub', 'scanning');
+      break;
+
+    case 'lead_status':
+      updateLeadStatus(payload.url, payload.status);
+      feedLog('manual-feed', payload.url + ' → ' + payload.status, 'cyan');
+      break;
+
+    case 'lead_done':
+      state.batchDone = payload.done;
+      updateBatchProgress();
+      insertLeadRow(payload);
+      feedLog('manual-feed', '✓ ' + (payload.business_name || payload.url) + ' — ' + payload.status, 'ok');
+      if (payload.is_critical)
+        feedLog('manual-feed', '  ⚠ CRITICAL: ' + payload.url, 'crit');
+      if (state.batchDone >= state.batchTotal) { setEl('m-active', '—'); setEl('m-active-sub', 'idle'); }
+      break;
+
+    case 'lead_failed':
+      state.batchDone = payload.done;
+      updateBatchProgress();
+      updateLeadRowFailed(payload.url, payload.error);
+      feedLog('manual-feed', '✗ ' + payload.url + ': ' + payload.error, 'crit');
+      break;
+
+    case 'batch_complete':
+      feedLog('manual-feed', 'Batch complete — ' + payload.total + ' processed.', 'ok');
+      document.getElementById('btn-start').disabled = false;
+      setTimeout(() => { document.getElementById('m-progress-wrap').style.display = 'none'; }, 2000);
+      loadLeads();
+      break;
+
+    case 'discovery_started':
+      state.discoveredCount = 0;
+      setEl('d-count', '0 found');
+      clearDiscoveryGrid();
+      document.getElementById('d-progress-wrap').style.display = 'block';
+      feedLog('discover-feed',
+        'Discovery started: "' + payload.niche + '" in ' + payload.city, 'info');
+      break;
+
+    case 'discovery_found':
+      state.discoveredCount++;
+      setEl('d-count', state.discoveredCount + ' found');
+      addDiscoveryCard(payload);
+      feedLog('discover-feed', 'Found: ' + payload.business_name + ' — ' + payload.website, 'ok');
+      break;
+
+    case 'discovery_complete':
+      document.getElementById('d-progress-wrap').style.display = 'none';
+      feedLog('discover-feed',
+        'Discovery complete — ' + payload.count + ' leads. Auto-audit: ' + payload.auto_audit, 'ok');
+      document.getElementById('btn-discover').disabled = false;
+      toast('Discovery complete: ' + payload.count + ' leads', 'ok');
+      break;
+
+    case 'social_dork_complete':
+      feedLog('social-feed', 'Dork discovery complete — ' + payload.count + ' profiles found. Starting audits…', 'info');
+      break;
+
+    case 'social_scan_complete':
+      document.getElementById('ss-progress-wrap').style.display = 'none';
+      document.getElementById('btn-social-scan').disabled = false;
+      feedLog('social-feed',
+        'Social scan complete — ' + payload.total + ' profiles audited for "' + payload.niche + '" in ' + payload.city, 'ok');
+      setEl('ss-count', payload.total + ' profiles');
+      toast('Social scan complete: ' + payload.total + ' profiles', 'ok');
+      break;
+  }
+}
+
+// ── Metrics ──────────────────────────────────────────────────────────
+function updateMetrics(p) {
+  if (!p) {
+    const vals = Object.values(state.retainerLeads);
+    setEl('m-total',    vals.length);
+    setEl('m-critical', vals.filter(l => l.monitor_status === 'critical').length);
+    setEl('m-healthy',  vals.filter(l => l.monitor_status === 'healthy').length);
+    return;
+  }
+  if (p.total    !== undefined) setEl('m-total',    p.total);
+  if (p.critical !== undefined) setEl('m-critical', p.critical);
+  if (p.healthy  !== undefined) setEl('m-healthy',  p.healthy);
+}
+
+function setEl(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val;
+}
+
+// ── Threat Level ──────────────────────────────────────────────────────
+function setThreatLevel(level) {
+  if (!level) return;
+  const badge = document.getElementById('threat-badge');
+  const text  = document.getElementById('threat-text');
+  badge.className = 'threat-badge ' + level.toLowerCase();
+  text.textContent = level;
+}
+
+// ── Progress ───────────────────────────────────────────────────────────
+function updateBatchProgress() {
+  if (!state.batchTotal) return;
+  document.getElementById('m-progress-wrap').style.display = 'block';
+  const pct = Math.round((state.batchDone / state.batchTotal) * 100);
+  document.getElementById('m-progress-bar').style.width = pct + '%';
+  document.getElementById('m-progress-label').textContent = state.batchDone + ' / ' + state.batchTotal;
+}
+
+function updateCycleProgress() {
+  if (!state.cycleTotal) return;
+  const pct = Math.round((state.cycleDone / state.cycleTotal) * 100);
+  document.getElementById('cycle-progress-bar').style.width = pct + '%';
+  document.getElementById('cycle-progress-label').textContent = state.cycleDone + ' / ' + state.cycleTotal;
+}
+
+// ── Retainer Table ────────────────────────────────────────────────────
+function loadRetainerLeads() {
+  fetch('/monitor/leads').then(r => r.json()).then(leads => {
+    state.retainerLeads = {};
+    document.getElementById('retainer-tbody').innerHTML = '';
+    if (!leads.length) { showRetainerEmpty(); return; }
+    leads.forEach(l => { state.retainerLeads[l.url] = l; renderRetainerRow(l, false); });
+  });
+
+  fetch('/monitor/summary').then(r => r.json()).then(s => {
+    updateMetrics(s); setThreatLevel(s.threat_level);
+  });
+}
+
+function renderRetainerRow(lead, isNew) {
+  const tbody = document.getElementById('retainer-tbody');
+  const empty = document.getElementById('retainer-empty');
+  if (empty) empty.remove();
+
+  const id = 'rr-' + safeId(lead.url);
+  let row = document.getElementById(id);
+  if (!row) {
+    row = document.createElement('tr');
+    row.id = id;
+    if (isNew) row.classList.add('lead-row-enter');
+    tbody.prepend(row);
+  }
+
+  const status    = (lead.monitor_status || 'unknown').toLowerCase();
+  const pillCls   = { critical:'pill-crit', warning:'pill-warn', healthy:'pill-ok', unknown:'pill-unknown' }[status] || 'pill-unknown';
+  const rank      = lead.last_rank ? '#' + lead.last_rank : '—';
+  const psi       = (lead.last_mobile_score !== null && lead.last_mobile_score !== undefined)
+                    ? scoreCell(lead.last_mobile_score) : '—';
+  const lastAudit = lead.last_audited ? relativeTime(lead.last_audited) : 'Never';
+  const shortUrl  = (lead.url || '').replace(/^https?:\/\//, '').split('/')[0];
+
+  row.innerHTML =
+    '<td class="td-primary">' + esc(lead.business_name) + '</td>' +
+    '<td class="td-mono">' + esc(shortUrl) + '</td>' +
+    '<td>' + esc(lead.keyword || '—') + '</td>' +
+    '<td class="td-mono">' + rank + '</td>' +
+    '<td>' + psi + '</td>' +
+    '<td><span class="pill ' + pillCls + '"><span class="dot"></span>' + status.toUpperCase() + '</span></td>' +
+    '<td style="color:var(--text-muted);font-size:11px;">' + lastAudit + '</td>' +
+    '<td class="td-mono">' + (lead.audit_count || 0) + '</td>' +
+    '<td><button class="btn btn-danger btn-sm" onclick="removeRetainer(\'' + esc(lead.url).replace(/'/g, "\\'") + '\')">Remove</button></td>';
+}
+
+function showRetainerEmpty() {
+  const tbody = document.getElementById('retainer-tbody');
+  if (!tbody.querySelector('tr')) {
+    tbody.innerHTML =
+      '<tr id="retainer-empty"><td colspan="9">' +
+      '<div class="empty-state">' +
+      '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.3"/>' +
+      '<path d="M12 8v4.5L15 15" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>' +
+      '<p>No retainer clients yet</p>' +
+      '<small>Add a client above or run an audit with Monitor Mode enabled</small>' +
+      '</div></td></tr>';
+  }
+}
+
+// ── Leads Table ────────────────────────────────────────────────────────
+function loadLeads() {
+  fetch('/leads').then(r => r.json()).then(leads => {
+    const tbody = document.getElementById('leads-tbody');
+    tbody.innerHTML = '';
+    if (!leads.length) {
+      tbody.innerHTML =
+        '<tr id="leads-empty"><td colspan="9">' +
+        '<div class="empty-state">' +
+        '<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" stroke-width="1.3"/>' +
+        '<path d="M3 9h18M9 3v18" stroke="currentColor" stroke-width="1.3"/></svg>' +
+        '<p>No audit results yet</p>' +
+        '<small>Run a manual audit or discovery to generate leads</small>' +
+        '</div></td></tr>';
+      return;
+    }
+    leads.forEach(l => insertLeadRow(l));
+  });
+}
+
+function ensureLeadRow(url) {
+  const empty = document.getElementById('leads-empty');
+  if (empty) empty.remove();
+  const id = 'lr-' + safeId(url);
+  if (!document.getElementById(id)) {
+    const row = document.createElement('tr');
+    row.id = id;
+    row.classList.add('lead-row-enter');
+    row.innerHTML = '<td colspan="9" style="color:var(--text-muted);font-family:\'Space Mono\',monospace;font-size:11px;padding:12px 14px;">' +
+      '<span class="pill pill-queued">QUEUED</span>&nbsp; ' + esc(url) + '</td>';
+    document.getElementById('leads-tbody').prepend(row);
+    state.leadsMap[url] = id;
+  }
+}
+
+function updateLeadStatus(url, status) {
+  const id  = state.leadsMap[url] || ('lr-' + safeId(url));
+  const row = document.getElementById(id);
+  if (!row) return;
+  const pillCls = { crawling:'pill-crawling', pagespeed:'pill-crawling', auditing:'pill-queued',
+    drafting:'pill-queued', 'serp check':'pill-crawling', 'drafting gmail':'pill-queued' }[status] || 'pill-queued';
+  row.innerHTML = '<td colspan="9" style="color:var(--text-muted);font-family:\'Space Mono\',monospace;font-size:11px;padding:12px 14px;">' +
+    '<span class="pill ' + pillCls + '">' + status.toUpperCase() + '</span>&nbsp; ' + esc(url) + '</td>';
+}
+
+function insertLeadRow(lead) {
+  const url   = lead.url || '';
+  const id    = 'lr-' + safeId(url);
+  const empty = document.getElementById('leads-empty');
+  if (empty) empty.remove();
+
+  let row = document.getElementById(id);
+  if (!row) {
+    row = document.createElement('tr');
+    row.id = id;
+    row.classList.add('lead-row-enter');
+    document.getElementById('leads-tbody').prepend(row);
+    state.leadsMap[url] = id;
+  }
+
+  const status   = (lead.status || '').toLowerCase();
+  const pillMap  = { done:'pill-done', failed:'pill-failed', queued:'pill-queued', crawling:'pill-crawling', auditing:'pill-queued', drafting:'pill-queued' };
+  const pillCls  = pillMap[status] || 'pill-unknown';
+  const psi      = (lead.mobile_score !== null && lead.mobile_score !== undefined) ? scoreCell(lead.mobile_score) : '—';
+  const serp     = lead.serp_rank ? '#' + lead.serp_rank : (status === 'done' ? 'Not top 10' : '—');
+  const isCrit   = lead.is_critical
+    ? '<span class="pill pill-crit">CRIT</span>'
+    : '<span class="pill pill-ok">NO</span>';
+  const gmail    = lead.gmail_drafted ? '<span style="color:var(--status-ok)">✓</span>' : '—';
+  const leaks    = (lead.leaks || []).length;
+  const pdfName  = (lead.business_name || 'report').replace(/[^a-z0-9]/gi, '_');
+  const pdfBtn   = lead.pdf_path
+    ? '<a class="btn btn-ghost btn-sm" href="/export/pdf/' + encodeURIComponent(pdfName) + '" target="_blank">PDF</a>'
+    : '—';
+
+  row.innerHTML =
+    '<td class="td-primary">' + esc(lead.business_name || url) + '</td>' +
+    '<td class="td-mono" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(url) + '</td>' +
+    '<td>' + psi + '</td>' +
+    '<td class="td-mono">' + serp + '</td>' +
+    '<td class="td-mono">' + leaks + '</td>' +
+    '<td><span class="pill ' + pillCls + '">' + status.toUpperCase() + '</span></td>' +
+    '<td>' + isCrit + '</td>' +
+    '<td style="text-align:center;">' + gmail + '</td>' +
+    '<td>' + pdfBtn + '</td>';
+}
+
+function updateLeadRowFailed(url, error) {
+  const id  = state.leadsMap[url] || ('lr-' + safeId(url));
+  const row = document.getElementById(id);
+  if (!row) return;
+  row.innerHTML =
+    '<td class="td-primary" style="color:var(--status-crit);">' + esc(url) + '</td>' +
+    '<td colspan="7" style="color:var(--text-muted);font-size:11px;">' + esc(error) + '</td>' +
+    '<td><span class="pill pill-failed">FAILED</span></td>';
+}
+
+// ── Discovery Grid ─────────────────────────────────────────────────────
+function clearDiscoveryGrid() {
+  document.getElementById('d-grid').innerHTML =
+    '<div class="empty-state" id="d-empty" style="grid-column:1/-1;">' +
+    '<svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.3"/>' +
+    '<path d="M16 16L21 21" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>' +
+    '<p>Scanning…</p></div>';
+}
+
+function addDiscoveryCard(lead) {
+  const empty = document.getElementById('d-empty');
+  if (empty) empty.remove();
+
+  const card = document.createElement('div');
+  card.className = 'discovery-card';
+  const delay = Math.min(state.discoveredCount * 60, 600);
+  card.style.animationDelay = delay + 'ms';
+
+  const visitBtn = lead.website
+    ? '<a class="btn btn-ghost btn-sm" href="' + esc(lead.website) + '" target="_blank" rel="noopener">Visit</a>'
+    : '';
+  const mapsBtn  = lead.maps_url
+    ? '<a class="btn btn-ghost btn-sm" href="' + esc(lead.maps_url) + '" target="_blank" rel="noopener">Maps</a>'
+    : '';
+
+  card.innerHTML =
+    '<div class="discovery-card-inner">' +
+    '<div class="dc-name">' + esc(lead.business_name) + '</div>' +
+    '<div class="dc-url">'  + esc(lead.website || '—') + '</div>' +
+    (lead.phone ? '<div class="dc-phone">' + esc(lead.phone) + '</div>' : '') +
+    '<div style="display:flex;gap:6px;margin-top:4px;">' + visitBtn + mapsBtn + '</div>' +
+    '</div>';
+
+  document.getElementById('d-grid').appendChild(card);
+}
+
+// ── Actions ────────────────────────────────────────────────────────────
+function startAudit() {
+  const raw     = document.getElementById('m-urls').value.trim();
+  const keyword = document.getElementById('m-keyword').value.trim();
+  const monitor = document.getElementById('m-monitor-mode').checked;
+  const urls    = raw.split('\n').map(s => s.trim()).filter(Boolean);
+
+  if (!urls.length) { toast('Enter at least one URL', 'warn'); return; }
+
+  document.getElementById('btn-start').disabled = true;
+  document.getElementById('m-progress-wrap').style.display = 'block';
+  document.getElementById('m-progress-bar').style.width = '0%';
+  document.getElementById('m-progress-label').textContent = '0 / ' + urls.length;
+  state.batchTotal = urls.length;
+  state.batchDone  = 0;
+
+  const empty = document.getElementById('leads-empty');
+  if (empty) empty.remove();
+
+  feedLog('manual-feed', 'Launching batch — ' + urls.length + ' URL(s). Keyword: "' + (keyword || 'none') + '" Monitor: ' + monitor, 'info');
+
+  fetch('/start', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ urls, keyword, monitor_mode: monitor }),
+  })
+  .then(r => r.json())
+  .then(d => { if (d.error) { toast(d.error, 'crit'); document.getElementById('btn-start').disabled = false; } })
+  .catch(e => { toast('Network error: ' + e.message, 'crit'); document.getElementById('btn-start').disabled = false; });
+}
+
+function startDiscovery() {
+  const niche   = document.getElementById('d-niche').value.trim();
+  const city    = document.getElementById('d-city').value.trim();
+  const keyword = document.getElementById('d-keyword').value.trim();
+  const max     = parseInt(document.getElementById('d-max').value, 10) || 20;
+  const auto    = document.getElementById('d-auto-audit').checked;
+
+  if (!niche || !city) { toast('Niche and city are required', 'warn'); return; }
+  document.getElementById('btn-discover').disabled = true;
+
+  fetch('/discover', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ niche, city, keyword, max_results: max, auto_audit: auto }),
+  })
+  .catch(e => { toast('Network error: ' + e.message, 'crit'); document.getElementById('btn-discover').disabled = false; });
+}
+
+function addRetainer() {
+  const name    = document.getElementById('r-name').value.trim();
+  const url     = document.getElementById('r-url').value.trim();
+  const keyword = document.getElementById('r-keyword').value.trim();
+  if (!url || !name) { toast('Name and URL are required', 'warn'); return; }
+
+  fetch('/monitor/add', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url, business_name: name, keyword }),
+  })
+  .then(r => r.json())
+  .then(() => {
+    document.getElementById('r-name').value = '';
+    document.getElementById('r-url').value  = '';
+    document.getElementById('r-keyword').value = '';
+    toggleAddRetainer();
+  })
+  .catch(e => toast('Error: ' + e.message, 'crit'));
+}
+
+function removeRetainer(url) {
+  fetch('/monitor/remove/' + encodeURIComponent(url), { method: 'DELETE' })
+    .catch(e => toast('Error: ' + e.message, 'crit'));
+}
+
+function runMonitorCycle() {
+  fetch('/monitor/run', { method: 'POST' })
+    .then(r => r.json())
+    .then(d => { if (d.error) toast(d.error, 'warn'); })
+    .catch(e => toast('Error: ' + e.message, 'crit'));
+}
+
+function toggleAddRetainer() {
+  const form = document.getElementById('add-retainer-form');
+  const isHidden = form.style.display === 'none';
+  if (isHidden) {
+    form.style.display = 'block';
+    form.style.opacity = '0';
+    form.style.transform = 'translateY(-6px)';
+    requestAnimationFrame(() => {
+      form.style.transition = 'opacity 0.25s var(--ease-smooth), transform 0.25s var(--ease-spring)';
+      form.style.opacity = '1';
+      form.style.transform = 'translateY(0)';
+    });
+  } else {
+    form.style.display = 'none';
+  }
+}
+
+// ── File Upload ────────────────────────────────────────────────────────
+function handleFileSelect(e) {
+  const file = e.target.files[0];
+  if (file) uploadFile(file);
+}
+
+function handleFileDrop(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) uploadFile(file);
+}
+
+function uploadFile(file) {
+  const fd = new FormData();
+  fd.append('file', file);
+  fetch('/upload', { method: 'POST', body: fd })
+    .then(r => r.json())
+    .then(d => {
+      document.getElementById('m-urls').value = d.urls.join('\n');
+      toast('Loaded ' + d.count + ' URL(s) from ' + file.name, 'ok');
+    })
+    .catch(e => toast('Upload failed: ' + e.message, 'crit'));
+}
+
+// ── Feed Logging ───────────────────────────────────────────────────────
+function feedLog(feedId, text, type) {
+  const feed = document.getElementById(feedId);
+  if (!feed) return;
+  const div = document.createElement('div');
+  div.className = 'feed-line';
+  const ts  = new Date().toTimeString().slice(0, 8);
+  const cls = { ok:'feed-ok', crit:'feed-crit', warn:'feed-warn', info:'feed-info', cyan:'feed-cyan' }[type] || '';
+  div.innerHTML = '<span class="feed-time">' + ts + ' </span><span class="' + cls + '">' + esc(text) + '</span>';
+  feed.appendChild(div);
+  feed.scrollTop = feed.scrollHeight;
+  if (feed.children.length > 250) feed.removeChild(feed.firstChild);
+}
+
+function clearLog(feedId) {
+  const feed = document.getElementById(feedId);
+  if (feed) feed.innerHTML = '<div class="feed-line"><span class="feed-info">-- Log cleared.</span></div>';
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────
+function esc(s) {
+  if (s == null) return '';
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function safeId(s) {
+  return btoa(encodeURIComponent(s || '')).replace(/[^a-z0-9]/gi, '');
+}
+
+function scoreCell(score) {
+  const s   = parseInt(score, 10);
+  const pct = Math.min(100, Math.max(0, s));
+  const col = s < 50 ? 'var(--status-crit)' : s < 70 ? 'var(--status-warn)' : 'var(--status-ok)';
+  return '<div class="score-cell">' +
+    '<span class="score-num" style="color:' + col + '">' + s + '</span>' +
+    '<div class="score-track"><div class="score-fill" style="width:' + pct + '%;background:' + col + ';"></div></div>' +
+    '</div>';
+}
+
+function statusLogClass(status) {
+  return { critical:'crit', warning:'warn', healthy:'ok', unknown:'info' }[(status || '').toLowerCase()] || 'info';
+}
+
+function relativeTime(isoStr) {
+  if (!isoStr) return 'Never';
+  const diff = Date.now() - new Date(isoStr).getTime();
+  const m = Math.floor(diff / 60000);
+  const h = Math.floor(m / 60);
+  const d = Math.floor(h / 24);
+  if (m < 1)  return 'Just now';
+  if (m < 60) return m + 'm ago';
+  if (h < 24) return h + 'h ago';
+  return d + 'd ago';
+}
+
+// ── Toast ──────────────────────────────────────────────────────────────
+function toast(msg, type) {
+  const container = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  el.className = 'toast t-' + (type || 'ok');
+  const icon = { ok:'✓', crit:'✗', warn:'⚠' }[type] || '●';
+  el.innerHTML = '<span style="opacity:0.7;font-weight:700;">' + icon + '</span> ' + esc(msg);
+  container.appendChild(el);
+  setTimeout(() => { if (el.parentNode) el.remove(); }, 4200);
+}
+
+// ── IntersectionObserver ───────────────────────────────────────────────
+const revealObserver = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add('visible');
+      revealObserver.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.08 });
+
+// ── Social Sentinel ────────────────────────────────────────────────────────
+// Re-define to intercept social events
+function insertSocialProfileRow(p) {
+  const tbody = document.getElementById('social-tbody');
+  if (!tbody) return;
+  const row = document.createElement('tr');
+  row.id    = 'sp-' + safeId((p.platform || '') + ':' + (p.handle || ''));
+  row.classList.add('lead-row-enter');
+
+  const status  = (p.status || 'queued').toLowerCase();
+  const pillMap = { done:'pill-done', failed:'pill-failed', auditing:'pill-queued', queued:'pill-queued' };
+  const pillCls = pillMap[status] || 'pill-unknown';
+
+  const platCls  = { x:'pb-x', reddit:'pb-reddit', instagram:'pb-instagram' }[p.platform] || 'pb-x';
+  const platIcon = { x:'X', reddit:'R', instagram:'IG' }[p.platform] || '?';
+
+  const score      = p.authority_score || 0;
+  const scoreColor = score < 40 ? 'var(--status-crit)' : score < 65 ? 'var(--status-warn)' : 'var(--status-ok)';
+  const scoreBar   =
+    '<div class="auth-score-wrap">' +
+    '<span style="font-family:\'Space Mono\',monospace;font-size:12px;font-weight:700;color:' + scoreColor + ';min-width:26px;">' + score + '</span>' +
+    '<div class="auth-score-track"><div class="auth-score-fill" style="width:' + score + '%;background:' + scoreColor + ';"></div></div>' +
+    '</div>';
+
+  const linkBio  = p.link_in_bio
+    ? '<span style="color:var(--accent-blue);font-family:\'Space Mono\',monospace;font-size:10px;">' + esc((p.link_in_bio || '').slice(0, 26)) + '&#8230;</span>'
+    : '<span style="color:var(--text-dim);font-size:11px;">&#8212; none &#8212;</span>';
+
+  const followers = p.followers != null ? _formatCount(p.followers) : '&#8212;';
+
+  const leakChips = (p.leaks || []).slice(0, 2)
+    .map(l => '<span class="leak-chip" title="' + esc(l) + '">' + esc(l.slice(0, 20)) + '&#8230;</span>')
+    .join(' ') || '<span style="color:var(--text-dim);font-size:11px;">none</span>';
+
+  const safeDraft  = (p.pas_draft || '').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\n/g,'\\n');
+  const draftBtn   = p.pas_draft
+    ? '<button class="btn btn-ghost btn-sm" onclick="openDraftModal(\'' + esc(p.handle) + '\',\'' + safeDraft + '\',\'' + esc(p.platform || 'x') + '\')">View</button>'
+    : '&#8212;';
+
+  row.innerHTML =
+    '<td><span class="platform-badge ' + platCls + '">' + platIcon + ' ' + (p.platform || '').toUpperCase() + '</span></td>' +
+    '<td class="td-primary"><a href="' + esc(p.url) + '" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">@' + esc(p.handle) + '</a></td>' +
+    '<td>' + linkBio + '</td>' +
+    '<td class="td-mono">' + followers + '</td>' +
+    '<td>' + scoreBar + '</td>' +
+    '<td style="max-width:180px;">' + leakChips + '</td>' +
+    '<td>' + draftBtn + '</td>' +
+    '<td><span class="pill ' + pillCls + '">' + status.toUpperCase() + '</span></td>';
+
+  tbody.prepend(row);
+}
+
+function _formatCount(n) {
+  if (!n && n !== 0) return '&#8212;';
+  if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+  return String(n);
+}
+
+function startSocialScan() {
+  const niche  = document.getElementById('ss-niche').value.trim();
+  const city   = document.getElementById('ss-city').value.trim();
+  const max    = parseInt(document.getElementById('ss-max').value, 10) || 10;
+  const park   = document.getElementById('ss-park-drafts').checked;
+  const platforms = Array.from(document.querySelectorAll('#ss-platform-checkboxes input:checked')).map(el => el.value);
+
+  if (!niche || !city) { toast('Niche and city are required', 'warn'); return; }
+  if (!platforms.length) { toast('Select at least one platform', 'warn'); return; }
+
+  document.getElementById('btn-social-scan').disabled = true;
+  document.getElementById('ss-progress-wrap').style.display = 'block';
+
+  const empty = document.getElementById('social-empty');
+  if (empty) empty.remove();
+
+  feedLog('social-feed', 'Initiating authority leak scan for "' + niche + '" in ' + city + '…', 'info');
+
+  fetch('/social/scan', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ niche, city, platforms, max_per: max, park_drafts: park }),
+  })
+  .then(r => r.json())
+  .then(d => { if (d.error) { toast(d.error, 'crit'); document.getElementById('btn-social-scan').disabled = false; } })
+  .catch(e => { toast('Error: ' + e.message, 'crit'); document.getElementById('btn-social-scan').disabled = false; });
+}
+
+function refreshSessionStatus() {
+  fetch('/social/session/status')
+    .then(r => r.json())
+    .then(d => {
+      const platforms = d.platforms || {};
+      Object.entries(platforms).forEach(([platform, status]) => {
+        const badge = document.getElementById('ss-' + platform);
+        if (!badge) return;
+        const isActive = status === 'active';
+        badge.className = 'session-platform-badge ' + (isActive ? 'active' : 'inactive');
+        badge.querySelector('.ss-status').textContent = isActive ? 'ACTIVE' : 'NO SESSION';
+      });
+      const hint = document.getElementById('onboarding-hint');
+      if (hint) hint.style.display = d.needs_onboarding ? 'block' : 'none';
+    }).catch(() => {});
+}
+
+function loadSocialDrafts() {
+  fetch('/social/drafts').then(r => r.json()).then(profiles => {
+    const tbody = document.getElementById('social-tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+    if (!profiles.length) {
+      tbody.innerHTML =
+        '<tr id="social-empty"><td colspan="8">' +
+        '<div class="empty-state">' +
+        '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.3"/>' +
+        '<path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>' +
+        '<p>No profile audits yet</p>' +
+        '<small>Configure a niche + city and run the scanner</small>' +
+        '</div></td></tr>';
+      return;
+    }
+    profiles.forEach(p => insertSocialProfileRow(p));
+    setEl('ss-count', profiles.length + ' profiles');
+  }).catch(() => {});
+}
+
+function triggerOnboarding() {
+  fetch('/social/session/init', { method: 'POST' })
+    .then(r => r.json())
+    .then(d => {
+      if (d.error) toast(d.error, 'warn');
+      else { toast('Onboarding started — check terminal for browser login', 'ok'); feedLog('social-feed', 'Credential provisioning started…', 'info'); }
+    })
+    .catch(e => toast('Error: ' + e.message, 'crit'));
+}
+
+let _currentDraft = '';
+let _currentHandle = '';
+let _currentPlatform = '';
+
+function openDraftModal(handle, draft, platform) {
+  _currentDraft = (draft || '').replace(/\\n/g, '\n');
+  _currentHandle = handle;
+  _currentPlatform = platform || 'x';
+  document.getElementById('modal-handle').textContent = '@' + handle;
+  document.getElementById('modal-draft-body').textContent = _currentDraft;
+  const sendBtn = document.getElementById('btn-send-dm');
+  const statusEl = document.getElementById('modal-status');
+  if (sendBtn && statusEl) {
+    sendBtn.style.display = 'inline-flex';
+    statusEl.textContent = 'Ready to send via Playwright';
+  }
+  const modal = document.getElementById('draft-modal');
+  modal.style.display = 'flex';
+}
+
+function closeDraftModal() {
+  document.getElementById('draft-modal').style.display = 'none';
+  const sendBtn = document.getElementById('btn-send-dm');
+  const statusEl = document.getElementById('modal-status');
+  if (sendBtn) sendBtn.style.display = 'none';
+  if (statusEl) statusEl.textContent = 'Draft parks in DM compose only';
+}
+
+function copyDraft() {
+  if (!_currentDraft) return;
+  navigator.clipboard.writeText(_currentDraft)
+    .then(() => toast('Draft copied to clipboard', 'ok'))
+    .catch(() => toast('Copy failed — select text manually', 'warn'));
+}
+
+async function sendDM() {
+  if (!_currentHandle || !_currentPlatform) {
+    toast('No profile selected', 'warn');
+    return;
+  }
+  
+  const sendBtn = document.getElementById('btn-send-dm');
+  const statusEl = document.getElementById('modal-status');
+  if (sendBtn) {
+    sendBtn.disabled = true;
+    sendBtn.innerHTML = '<svg class="spinner" viewBox="0 0 14 14"><circle cx="7" cy="7" r="6" stroke="currentColor" stroke-width="1.5" fill="none" stroke-dasharray="30" stroke-dashoffset="0"/></svg> Sending...';
+  }
+  if (statusEl) statusEl.textContent = 'Sending DM via Playwright...';
+  
+  try {
+    const resp = await fetch('/social/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ handle: _currentHandle, platform: _currentPlatform })
+    });
+    const data = await resp.json();
+    if (data.sent) {
+      toast(`DM sent to @${_currentHandle}`, 'ok');
+      if (statusEl) statusEl.textContent = 'DM sent successfully!';
+      if (sendBtn) sendBtn.style.display = 'none';
+    } else {
+      toast(data.error || 'Failed to send DM', 'err');
+      if (statusEl) statusEl.textContent = data.error || 'Send failed';
+    }
+  } catch (err) {
+    toast('Network error: ' + err.message, 'err');
+    if (statusEl) statusEl.textContent = 'Network error';
+  } finally {
+    if (sendBtn) {
+      sendBtn.disabled = false;
+      sendBtn.innerHTML = '<svg viewBox="0 0 14 14" fill="none"><path d="M1 7l12 6M12 1L7 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg> Send DM';
+    }
+  }
+}
+
+document.addEventListener('click', (e) => {
+  const modal = document.getElementById('draft-modal');
+  if (modal && e.target === modal) closeDraftModal();
+});
+
+// ── Boot ───────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+  wsConnect();
+  loadRetainerLeads();
+  refreshSessionStatus();
+});
+</script>
+</body>
+</html>

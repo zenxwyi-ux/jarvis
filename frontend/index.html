@@ -1,0 +1,2169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JARVIS OS</title>
+  <meta name="description" content="JARVIS AI Assistant — Iron Man HUD Interface">
+  <meta name="theme-color" content="#0a0a0f">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230a0a0f'/><circle cx='50' cy='50' r='30' fill='none' stroke='%2300d4ff' stroke-width='3'/><circle cx='50' cy='50' r='15' fill='%2300d4ff'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --cyan: #00c8e0;
+  --cyan-dim: rgba(0,200,224,0.08);
+  --cyan-mid: rgba(0,200,224,0.25);
+  --cyan-glow: rgba(0,200,224,0.4);
+  --gold: #c9a84c;
+  --gold-dim: rgba(201,168,76,0.15);
+  --gold-glow: rgba(201,168,76,0.3);
+  --red: #d94052;
+  --green: #3d9970;
+  --bg: #0a0a0f;
+  --bg-elevated: #111118;
+  --panel-bg: rgba(14,14,22,0.75);
+  --panel-border: rgba(255,255,255,0.06);
+  --panel-highlight: rgba(255,255,255,0.03);
+  --font-display: 'Geist', sans-serif;
+  --font-body: 'Plus Jakarta Sans', sans-serif;
+  --font-mono: 'Space Mono', monospace;
+  --ease-fluid: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-bezel: 22px;
+  --z-base: 1;
+  --z-overlay: 10;
+  --z-modal: 100;
+  --z-noise: 1000;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%; height: 100%;
+  background: var(--bg);
+  color: #e8e8e8;
+  font-family: var(--font-body);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: 
+    radial-gradient(ellipse 80% 50% at 20% 10%, rgba(0,200,224,0.06) 0%, transparent 50%),
+    radial-gradient(ellipse 60% 40% at 80% 90%, rgba(201,168,76,0.04) 0%, transparent 40%),
+    radial-gradient(ellipse 40% 30% at 50% 50%, rgba(0,200,224,0.03) 0%, transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  opacity: 0.03;
+  pointer-events: none;
+  z-index: var(--z-noise);
+}
+
+#app {
+  position: relative;
+  z-index: var(--z-base);
+  display: grid;
+  grid-template-rows: 72px 1fr 48px;
+  width: 100%; height: 100%;
+}
+
+/* Skip to content link for keyboard navigation */
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 0;
+  padding: 12px 24px;
+  background: var(--cyan);
+  color: var(--bg);
+  font-family: var(--font-body);
+  font-weight: 600;
+  z-index: var(--z-modal);
+  transition: top 0.2s var(--ease-smooth);
+  border-radius: 0 0 var(--radius-sm) 0;
+}
+.skip-link:focus {
+  top: 0;
+}
+
+/* Focus visible styles for keyboard navigation */
+*:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+.nav-tab:focus-visible,
+.hud-btn:focus-visible,
+.cmd-btn:focus-visible,
+.action-tile:focus-visible,
+.voice-btn:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+.setting-toggle:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+}
+#cmd:focus-visible {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px rgba(0,200,224,0.15);
+}
+
+/* ════════════════════════════════════════════
+   TOP BAR - Floating Glass Pill
+══════════════════════════════════════════ */
+#top-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 0 24px;
+  background: transparent;
+}
+
+#top-bar-left { display: flex; align-items: center; gap: 20px; }
+
+.logo {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.logo-icon {
+  width: 32px; height: 32px;
+  background: linear-gradient(135deg, var(--cyan) 0%, var(--gold) 100%);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: 14px;
+  color: var(--bg);
+}
+
+#top-bar-center {
+  display: flex;
+  gap: 4px;
+  background: rgba(255,255,255,0.03);
+  padding: 6px;
+  border-radius: 20px;
+  border: 1px solid var(--panel-border);
+  backdrop-filter: blur(20px);
+}
+
+.nav-tab {
+  padding: 10px 24px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(255,255,255,0.4);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  border-radius: 14px;
+  transition: all 0.5s var(--ease-fluid);
+  position: relative;
+}
+.nav-tab::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--cyan-dim), transparent);
+  opacity: 0;
+  transition: opacity 0.5s var(--ease-fluid);
+}
+.nav-tab:hover { color: rgba(255,255,255,0.8); }
+.nav-tab:hover::after { opacity: 0.5; }
+.nav-tab.active { 
+  color: var(--bg); 
+  background: var(--cyan);
+  box-shadow: 0 4px 20px rgba(0,200,224,0.4);
+}
+.nav-tab.active::after { opacity: 0; }
+
+#top-bar-right { display: flex; align-items: center; justify-content: flex-end; gap: 16px; }
+
+.stat-chip { font-family: var(--font-mono); font-size: 11px; color: rgba(255,255,255,0.35); letter-spacing: -0.02em; }
+.stat-chip span { font-weight: 700; color: var(--cyan); }
+
+.hud-btn {
+  padding: 10px 18px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: rgba(255,255,255,0.7);
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.4s var(--ease-fluid);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hud-btn:hover { 
+  background: rgba(255,255,255,0.08); 
+  transform: translateY(-1px);
+}
+.hud-btn.active { 
+  background: var(--cyan); 
+  color: var(--bg); 
+  border-color: var(--cyan);
+}
+.hud-btn .btn-icon {
+  width: 18px; height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.3s var(--ease-fluid);
+}
+.hud-btn:hover .btn-icon { transform: translate(1px, -1px) scale(1.1); }
+.hud-btn:active { transform: scale(0.98); }
+
+.hud-btn.red { border-color: rgba(217,64,82,0.3); color: var(--red); }
+.hud-btn.red.active { background: var(--red); color: #fff; border-color: var(--red); }
+
+/* ════════════════════════════════════════════
+   MAIN CONTENT
+══════════════════════════════════════════ */
+#main {
+  position: relative;
+  overflow: hidden;
+}
+
+.page {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s var(--ease-smooth);
+  overflow: hidden;
+}
+.page.active {
+  opacity: 1;
+  pointer-events: all;
+}
+
+/* Scroll reveal animation */
+.page.active .reveal {
+  animation: revealIn 0.8s var(--ease-fluid) forwards;
+}
+@keyframes revealIn {
+  from { opacity: 0; transform: translateY(24px); filter: blur(8px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+.reveal-delay-1 { animation-delay: 0.1s; opacity: 0; }
+.reveal-delay-2 { animation-delay: 0.2s; opacity: 0; }
+.reveal-delay-3 { animation-delay: 0.3s; opacity: 0; }
+.reveal-delay-4 { animation-delay: 0.4s; opacity: 0; }
+
+/* ════════════════════════════════════════════
+   DOUBLE-BEZEL CARD ARCHITECTURE
+══════════════════════════════════════════ */
+.bezel-outer {
+  background: rgba(255,255,255,0.02);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-xl);
+  padding: 3px;
+  position: relative;
+  overflow: hidden;
+}
+.bezel-outer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-xl);
+  background: linear-gradient(135deg, rgba(255,255,255,0.06) 0%, transparent 50%);
+  opacity: 0.5;
+}
+
+.bezel-inner {
+  background: var(--panel-bg);
+  border-radius: calc(var(--radius-xl) - 3px);
+  padding: 20px;
+  position: relative;
+  height: 100%;
+  box-shadow: inset 0 1px 1px rgba(255,255,255,0.05);
+}
+
+.bezel-inner::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 20px; right: 20px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent);
+}
+
+/* ════════════════════════════════════════════
+   HOME PAGE
+══════════════════════════════════════════ */
+#page-home {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 20px;
+  padding: 20px;
+  background: transparent;
+}
+
+#home-left {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.bezel-card {
+  background: rgba(255,255,255,0.02);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  transition: all 0.5s var(--ease-fluid);
+}
+.bezel-card:hover {
+  border-color: rgba(0,200,224,0.2);
+  background: rgba(255,255,255,0.03);
+}
+
+.card-title {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-wrap: balance;
+}
+.card-title::before {
+  content: '';
+  width: 4px; height: 4px;
+  background: var(--gold);
+  border-radius: 2px;
+}
+
+.provider-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 14px;
+  background: rgba(0,0,0,0.3);
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(255,255,255,0.04);
+  margin-bottom: 8px;
+  transition: all 0.4s var(--ease-fluid);
+}
+.provider-card:hover {
+  background: rgba(0,0,0,0.4);
+  transform: translateX(4px);
+}
+.provider-card:last-child { margin-bottom: 0; }
+.provider-card .name { 
+  font-family: var(--font-mono); 
+  font-size: 12px; 
+  font-weight: 600;
+  color: rgba(255,255,255,0.7);
+}
+.provider-card .status { 
+  font-family: var(--font-mono); 
+  font-size: 10px; 
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 20px;
+  letter-spacing: 0.05em;
+}
+.provider-card .status.on { background: var(--green); color: var(--bg); }
+.provider-card .status.off { background: var(--red); color: #fff; }
+.provider-card .status.stb { background: var(--gold); color: var(--bg); }
+
+.vital-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0;
+}
+.vital-bar .label { 
+  font-family: var(--font-mono); 
+  font-size: 10px; 
+  width: 36px;
+  color: rgba(255,255,255,0.4);
+  font-weight: 500;
+}
+.vital-bar .track { 
+  flex: 1; 
+  height: 6px; 
+  background: rgba(255,255,255,0.05); 
+  border-radius: 3px; 
+  overflow: hidden;
+  position: relative;
+}
+.vital-bar .fill { 
+  height: 100%; 
+  background: linear-gradient(90deg, var(--cyan), rgba(0,200,224,0.6));
+  border-radius: 3px;
+  transition: width 0.6s var(--ease-fluid);
+  position: relative;
+}
+.vital-bar .fill::after {
+  content: '';
+  position: absolute;
+  right: 0; top: 0; bottom: 0;
+  width: 20px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4));
+  border-radius: 3px;
+}
+.vital-bar .value { 
+  font-family: var(--font-mono); 
+  font-size: 11px; 
+  width: 40px; 
+  text-align: right;
+  color: var(--cyan);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.mini-reactor {
+  width: 100px; height: 100px;
+  margin: 24px auto;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--cyan-dim) 0%, transparent 70%);
+  border: 1px solid var(--cyan-mid);
+  position: relative;
+  animation: reactorPulse 3s ease-in-out infinite;
+}
+@keyframes reactorPulse {
+  0%,100% { box-shadow: 0 0 20px rgba(0,200,224,0.2); }
+  50% { box-shadow: 0 0 40px rgba(0,200,224,0.4); }
+}
+.mini-reactor::before {
+  content: '';
+  position: absolute;
+  inset: 18px;
+  border-radius: 50%;
+  border: 1px solid var(--cyan-mid);
+}
+.mini-reactor::after {
+  content: '';
+  position: absolute;
+  inset: 42px;
+  border-radius: 50%;
+  border: 2px solid var(--cyan);
+  box-shadow: 0 0 15px var(--cyan-glow), inset 0 0 15px rgba(0,200,224,0.2);
+}
+
+/* ════════════════════════════════════════════
+   RIGHT PANEL - Messages
+══════════════════════════════════════════ */
+#home-right {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+#messages::-webkit-scrollbar { width: 4px; }
+#messages::-webkit-scrollbar-thumb { 
+  background: rgba(255,255,255,0.1); 
+  border-radius: 2px; 
+}
+
+.msg {
+  max-width: 680px;
+  padding: 16px 20px;
+  border-radius: var(--radius-lg);
+  font-size: 14px;
+  line-height: 1.6;
+  animation: msgIn 0.5s var(--ease-fluid);
+  position: relative;
+  overflow: hidden;
+}
+@keyframes msgIn {
+  from { opacity: 0; transform: translateY(16px); }
+}
+.msg::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; width: 3px; height: 100%;
+}
+.msg.user { 
+  background: linear-gradient(135deg, rgba(201,168,76,0.1) 0%, rgba(201,168,76,0.05) 100%);
+  border: 1px solid var(--gold-dim);
+  align-self: flex-end;
+  color: var(--gold);
+}
+.msg.user::before { background: var(--gold); }
+
+.msg.bot { 
+  background: linear-gradient(135deg, rgba(0,200,224,0.1) 0%, rgba(0,200,224,0.04) 100%);
+  border: 1px solid var(--cyan-mid);
+  align-self: flex-start;
+  color: #e8e8e8;
+}
+.msg.bot::before { background: var(--cyan); }
+
+.msg.sys { 
+  background: rgba(0,0,0,0.4); 
+  border: 1px solid var(--panel-border);
+  color: rgba(255,255,255,0.5);
+  font-size: 12px;
+  padding: 12px 16px;
+}
+.msg.sys::before { background: rgba(255,255,255,0.2); }
+
+.msg.think { 
+  background: rgba(201,168,76,0.03); 
+  border: 1px dashed var(--gold-dim);
+  color: rgba(201,168,76,0.7);
+  font-size: 12px;
+  font-style: italic;
+}
+.msg.think::before { background: transparent; }
+
+#typing {
+  padding: 12px 24px;
+  display: none;
+  align-items: center;
+  gap: 10px;
+}
+#typing.active { display: flex; }
+
+.typing-dots {
+  display: flex;
+  gap: 4px;
+}
+.typing-dots .dot {
+  width: 6px; height: 6px;
+  background: var(--cyan);
+  border-radius: 50%;
+  animation: typingBounce 1.4s infinite ease-in-out;
+}
+.typing-dots .dot:nth-child(1) { animation-delay: 0s; }
+.typing-dots .dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dots .dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes typingBounce {
+  0%,80%,100% { transform: scale(0.6); opacity: 0.4; }
+  40% { transform: scale(1); opacity: 1; }
+}
+
+#typing-lbl {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--cyan);
+  letter-spacing: 0.05em;
+}
+
+/* ════════════════════════════════════════════
+   COMMAND INPUT
+══════════════════════════════════════════ */
+#cmd-wrap {
+  padding: 20px 24px;
+  background: rgba(0,0,0,0.3);
+  border-top: 1px solid var(--panel-border);
+}
+
+#cmd-panel {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+#cmd {
+  flex: 1;
+  padding: 14px 20px;
+  background: rgba(0,0,0,0.4);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-lg);
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 14px;
+  outline: none;
+  transition: all 0.4s var(--ease-fluid);
+}
+#cmd:focus {
+  border-color: var(--cyan-mid);
+  box-shadow: 0 0 0 3px rgba(0,200,224,0.1);
+}
+#cmd::placeholder { color: rgba(255,255,255,0.3); }
+
+.cmd-btn {
+  width: 48px; height: 48px;
+  border-radius: 14px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--panel-border);
+  color: rgba(255,255,255,0.6);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.4s var(--ease-fluid);
+  font-size: 18px;
+}
+.cmd-btn:hover {
+  background: rgba(255,255,255,0.1);
+  color: #fff;
+  transform: scale(1.05);
+}
+.cmd-btn:active { transform: scale(0.95); }
+.cmd-btn.send {
+  background: var(--cyan);
+  color: var(--bg);
+  border-color: var(--cyan);
+}
+.cmd-btn.send:hover {
+  box-shadow: 0 4px 20px rgba(0,200,224,0.4);
+}
+
+/* ════════════════════════════════════════════
+   TICKER BAR
+══════════════════════════════════════════ */
+#ticker {
+  background: rgba(0,0,0,0.5);
+  border-top: 1px solid var(--panel-border);
+  border-bottom: 1px solid var(--panel-border);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+
+#ticker-inner {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: rgba(0,200,224,0.6);
+  white-space: nowrap;
+  padding: 0 20px;
+  animation: tickerScroll 30s linear infinite;
+}
+@keyframes tickerScroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+/* ════════════════════════════════════════════
+   BOTTOM BAR - Action Tiles (REMOVED)
+   Navigation now via top bar tabs only
+═══════════════════════════════════════════ */
+
+.action-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px;
+  background: rgba(255,255,255,0.02);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all 0.4s var(--ease-fluid);
+  position: relative;
+  overflow: hidden;
+}
+.action-tile::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, var(--cyan-dim), transparent);
+  opacity: 0;
+  transition: opacity 0.4s var(--ease-fluid);
+}
+.action-tile:hover {
+  background: rgba(255,255,255,0.05);
+  border-color: var(--cyan-mid);
+  transform: translateY(-2px);
+}
+.action-tile:hover::before { opacity: 1; }
+.action-tile:active { transform: scale(0.98); }
+
+.action-icon {
+  font-size: 20px;
+  color: var(--cyan);
+  position: relative;
+  z-index: 1;
+}
+.action-lbl {
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: rgba(255,255,255,0.5);
+  position: relative;
+  z-index: 1;
+}
+
+/* ════════════════════════════════════════════
+   VOICE PAGE
+═══════════════════════════════════════════ */
+#page-voice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  gap: 40px;
+}
+
+.voice-visualizer {
+  width: 200px; height: 200px;
+  position: relative;
+}
+.voice-ring {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--cyan-mid);
+  border-radius: 50%;
+  animation: voiceRing 2s ease-in-out infinite;
+}
+.voice-ring:nth-child(2) { animation-delay: 0.5s; inset: 20px; }
+.voice-ring:nth-child(3) { animation-delay: 1s; inset: 40px; }
+@keyframes voiceRing {
+  0%,100% { transform: scale(1); opacity: 0.5; }
+  50% { transform: scale(1.1); opacity: 0; }
+}
+
+.voice-core {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 80px; height: 80px;
+  background: radial-gradient(circle, var(--cyan) 0%, var(--cyan-dim) 70%);
+  border-radius: 50%;
+  animation: voiceCore 1.5s ease-in-out infinite;
+}
+@keyframes voiceCore {
+  0%,100% { transform: translate(-50%, -50%) scale(1); }
+  50% { transform: translate(-50%, -50%) scale(1.1); }
+}
+
+.voice-label {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--cyan);
+}
+
+.voice-btn {
+  padding: 16px 40px;
+  background: linear-gradient(135deg, var(--cyan), rgba(0,200,224,0.7));
+  border: none;
+  border-radius: 30px;
+  color: var(--bg);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: all 0.4s var(--ease-fluid);
+  box-shadow: 0 8px 30px rgba(0,200,224,0.3);
+}
+.voice-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 40px rgba(0,200,224,0.4);
+}
+.voice-btn:active { transform: scale(0.98); }
+
+/* ════════════════════════════════════════════
+   MONITOR PAGE
+═══════════════════════════════════════════ */
+#page-monitor {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 20px;
+  padding: 20px;
+}
+
+.monitor-main {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.monitor-chart {
+  background: rgba(0,0,0,0.4);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+}
+.monitor-chart canvas {
+  width: 100%;
+  height: 200px;
+}
+
+.monitor-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.stat-box {
+  background: rgba(0,0,0,0.3);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  text-align: center;
+  transition: all 0.4s var(--ease-fluid);
+}
+.stat-box:hover {
+  border-color: var(--cyan-mid);
+  transform: translateY(-2px);
+}
+.stat-value {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--cyan);
+  font-variant-numeric: tabular-nums;
+}
+.stat-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: rgba(255,255,255,0.4);
+  letter-spacing: 0.05em;
+  margin-top: 8px;
+}
+
+/* ════════════════════════════════════════════
+   DIRECTORY PAGE
+═══════════════════════════════════════════ */
+#page-directory {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 20px;
+  padding: 20px;
+}
+
+.dir-tree {
+  background: rgba(0,0,0,0.3);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.dir-item {
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: rgba(255,255,255,0.6);
+  transition: all 0.3s var(--ease-fluid);
+}
+.dir-item:hover {
+  background: rgba(255,255,255,0.05);
+  color: #fff;
+}
+.dir-item.selected {
+  background: var(--cyan-dim);
+  color: var(--cyan);
+}
+.dir-icon { font-size: 16px; }
+
+.dir-content {
+  background: rgba(0,0,0,0.3);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.file-list {
+  display: grid;
+  gap: 8px;
+}
+
+.file-entry {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: rgba(255,255,255,0.02);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.3s var(--ease-fluid);
+}
+.file-entry:hover {
+  background: rgba(255,255,255,0.06);
+  transform: translateX(4px);
+}
+
+/* ════════════════════════════════════════════
+   SWARM PAGE
+═══════════════════════════════════════════ */
+#page-swarm {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 20px;
+  padding: 20px;
+}
+
+.swarm-canvas-wrap {
+  background: rgba(0,0,0,0.4);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  position: relative;
+}
+#swarm-graph {
+  width: 100%;
+  height: 100%;
+}
+
+.swarm-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.agent-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.agent-card {
+  padding: 14px 16px;
+  background: rgba(0,0,0,0.3);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all 0.4s var(--ease-fluid);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.agent-card:hover {
+  border-color: var(--cyan-mid);
+  transform: translateX(4px);
+}
+.agent-card.selected {
+  border-color: var(--cyan);
+  background: var(--cyan-dim);
+}
+.ac-name {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ac-status {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--cyan);
+}
+.ac-status.active { background: var(--green); }
+.ac-status.busy { background: var(--gold); }
+.ac-status.idle { background: var(--cyan); }
+.ac-status.complete { background: var(--green); }
+.ac-status.error { background: var(--red); }
+.agent-card .ac-model {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: rgba(255,255,255,0.4);
+}
+
+.quick-actions-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.agent-activity-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.swarm-config-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.setting-row-inline {
+  border: none;
+  padding: 4px 0;
+}
+
+/* ════════════════════════════════════════════
+   SETTINGS PAGE
+═══════════════════════════════════════════ */
+#page-settings {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 20px;
+  padding: 20px;
+}
+
+.settings-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.setting-nav-item {
+  padding: 14px 18px;
+  background: rgba(0,0,0,0.2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-size: 13px;
+  color: rgba(255,255,255,0.5);
+  transition: all 0.3s var(--ease-fluid);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.setting-nav-item:hover {
+  background: rgba(255,255,255,0.05);
+  color: #fff;
+}
+.setting-nav-item.active {
+  border-color: var(--cyan-mid);
+  background: var(--cyan-dim);
+  color: var(--cyan);
+}
+
+.settings-content {
+  background: rgba(0,0,0,0.3);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+}
+
+.setting-group {
+  margin-bottom: 24px;
+}
+.setting-group:last-child { margin-bottom: 0; }
+
+.setting-label {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+  margin-bottom: 12px;
+}
+
+.setting-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--panel-border);
+}
+.setting-row:last-child { border-bottom: none; }
+
+.setting-name {
+  font-size: 13px;
+  color: rgba(255,255,255,0.8);
+}
+
+.setting-select {
+  padding: 8px 12px;
+  background: rgba(0,0,0,0.4);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-sm);
+  color: var(--cyan);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.3s var(--ease-fluid);
+}
+.setting-select:hover {
+  border-color: var(--cyan-mid);
+}
+.setting-select:focus {
+  outline: none;
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 2px rgba(0,200,224,0.2);
+}
+
+.setting-input {
+  padding: 8px 12px;
+  background: rgba(0,0,0,0.4);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-sm);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  transition: all 0.3s var(--ease-fluid);
+}
+.setting-input:focus {
+  outline: none;
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 2px rgba(0,200,224,0.2);
+}
+.setting-input::placeholder {
+  color: rgba(255,255,255,0.3);
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  width: 100px;
+  height: 6px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 3px;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  background: var(--cyan);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.setting-toggle {
+  width: 48px; height: 26px;
+  background: rgba(255,255,255,0.1);
+  border: 1px solid var(--panel-border);
+  border-radius: 13px;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.4s var(--ease-fluid);
+}
+.setting-toggle.active {
+  background: var(--cyan);
+  border-color: var(--cyan);
+}
+.setting-toggle::after {
+  content: '';
+  position: absolute;
+  top: 3px; left: 3px;
+  width: 18px; height: 18px;
+  background: #fff;
+  border-radius: 50%;
+  transition: transform 0.4s var(--ease-fluid);
+}
+.setting-toggle.active::after {
+  transform: translateX(22px);
+}
+
+/* ════════════════════════════════════════════
+   SKELETON LOADING STATES
+═══════════════════════════════════════════ */
+.skeleton {
+  background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.04) 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.5s ease-in-out infinite;
+  border-radius: var(--radius-sm);
+}
+@keyframes skeleton-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.skeleton-line {
+  height: 14px;
+  margin-bottom: 8px;
+  width: 80%;
+}
+.skeleton-line:last-child {
+  width: 60%;
+}
+
+/* ════════════════════════════════════════════
+   MOBILE RESPONSIVE
+═══════════════════════════════════════════ */
+@media (max-width: 768px) {
+  #app {
+    grid-template-rows: 60px 1fr 40px 56px;
+  }
+  
+  #top-bar {
+    padding: 0 12px;
+  }
+  
+  #top-bar-center {
+    display: none;
+  }
+  
+  .logo span { display: none; }
+  
+  .stat-chip { display: none; }
+  
+  #page-home {
+    grid-template-columns: 1fr;
+    padding: 12px;
+  }
+  
+  #home-left {
+    display: none;
+  }
+  
+  #messages {
+    padding: 12px;
+  }
+  
+  #cmd-wrap {
+    padding: 12px;
+  }
+  
+  .msg {
+    max-width: 100%;
+    padding: 12px 14px;
+  }
+  
+  #page-monitor,
+  #page-directory,
+  #page-swarm,
+  #page-settings {
+    grid-template-columns: 1fr;
+    padding: 12px;
+  }
+  
+  .monitor-stats {
+    grid-template-columns: 1fr;
+  }
+}
+  </style>
+</head>
+<body>
+  <a href="#cmd" class="skip-link">Skip to input</a>
+  <div id="app">
+    <!-- TOP BAR -->
+    <header id="top-bar">
+      <div id="top-bar-left">
+        <div class="logo">
+          <div class="logo-icon">J</div>
+          <span>JARVIS OS</span>
+        </div>
+        <div class="stat-chip">
+          <span id="uptime">00:00:00</span>
+        </div>
+      </div>
+      
+      <div id="top-bar-center">
+        <button class="nav-tab active" data-page="home">Home</button>
+        <button class="nav-tab" data-page="voice">Voice</button>
+        <button class="nav-tab" data-page="monitor">Monitor</button>
+        <button class="nav-tab" data-page="directory">Directory</button>
+        <button class="nav-tab" data-page="swarm">Swarm</button>
+        <button class="nav-tab" data-page="settings">Settings</button>
+      </div>
+      
+      <div id="top-bar-right">
+        <div class="stat-chip">
+          <span id="ws-label">OFFLINE</span>
+        </div>
+        <button class="hud-btn" id="mute-btn" onclick="toggleMute()">
+          <span class="btn-icon">♪</span>
+          MUTE
+        </button>
+        <button class="hud-btn red" id="kill-btn" onclick="killAll()">
+          <span class="btn-icon">◉</span>
+          KILL
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main id="main">
+      <!-- HOME PAGE -->
+      <div id="page-home" class="page active">
+        <div id="home-left">
+          <div class="bezel-card reveal">
+            <div class="card-title">System Status</div>
+            <div class="mini-reactor"></div>
+            <div class="vital-bar">
+              <span class="label">CPU</span>
+              <div class="track"><div class="fill" id="v-cpu" style="width: 45%"></div></div>
+              <span class="value" id="n-cpu">45%</span>
+            </div>
+            <div class="vital-bar">
+              <span class="label">MEM</span>
+              <div class="track"><div class="fill" id="v-mem" style="width: 62%"></div></div>
+              <span class="value" id="n-mem">62%</span>
+            </div>
+            <div class="vital-bar">
+              <span class="label">NET</span>
+              <div class="track"><div class="fill" id="v-net" style="width: 28%"></div></div>
+              <span class="value" id="n-net">28%</span>
+            </div>
+            <div class="vital-bar">
+              <span class="label">GPU</span>
+              <div class="track"><div class="fill" id="v-gpu" style="width: 55%"></div></div>
+              <span class="value" id="n-gpu">55%</span>
+            </div>
+          </div>
+          
+          <div class="bezel-card reveal reveal-delay-1">
+            <div class="card-title">Providers</div>
+            <div class="provider-card">
+              <span class="name">OLLAMA</span>
+              <span class="status on" id="p-ollama">ONLINE</span>
+            </div>
+            <div class="provider-card">
+              <span class="name">GROQ</span>
+              <span class="status stb" id="p-groq">STBY</span>
+            </div>
+            <div class="provider-card">
+              <span class="name">GEMINI</span>
+              <span class="status off" id="p-gemini">OFF</span>
+            </div>
+            <div class="provider-card">
+              <span class="name">OPENROUTER</span>
+              <span class="status off" id="p-openrouter">OFF</span>
+            </div>
+          </div>
+          
+          <div class="bezel-card reveal reveal-delay-2">
+            <div class="card-title">Quick Actions</div>
+            <div class="quick-actions-grid">
+              <button class="hud-btn" onclick="quickCmd('List files')">FILES</button>
+              <button class="hud-btn" onclick="quickCmd('Search the web for ')">WEB</button>
+              <button class="hud-btn" onclick="toggleVoice()">VOICE</button>
+              <button class="hud-btn" onclick="quickCmd('Take a screenshot')">SCREEN</button>
+            </div>
+          </div>
+        </div>
+        
+        <div id="home-right">
+          <div id="messages">
+            <div class="msg sys reveal">
+              <span style="color: var(--gold);">JARVIS OS v2.0</span> initialized. 
+              Waiting for input...
+            </div>
+          </div>
+          
+          <div id="typing">
+            <div class="typing-dots">
+              <div class="dot"></div>
+              <div class="dot"></div>
+              <div class="dot"></div>
+            </div>
+            <span id="typing-lbl">PROCESSING</span>
+          </div>
+          
+          <div id="cmd-wrap">
+            <div id="cmd-panel">
+              <input type="text" id="cmd" placeholder="Enter command..." autocomplete="off">
+              <button class="cmd-btn" onclick="toggleVoice()">🎤</button>
+              <button class="cmd-btn send" onclick="submitCmd()">↑</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VOICE PAGE -->
+      <div id="page-voice" class="page">
+        <div class="voice-visualizer reveal">
+          <div class="voice-ring"></div>
+          <div class="voice-ring"></div>
+          <div class="voice-ring"></div>
+          <div class="voice-core"></div>
+        </div>
+        <div class="voice-label reveal reveal-delay-1">Voice Recognition Active</div>
+        <button class="voice-btn reveal reveal-delay-2" onclick="toggleVoice()">START LISTENING</button>
+      </div>
+
+      <!-- MONITOR PAGE -->
+      <div id="page-monitor" class="page">
+        <div class="monitor-main">
+          <div class="monitor-chart bezel-card reveal">
+            <div class="card-title">System Performance</div>
+            <canvas id="sparkline-canvas"></canvas>
+          </div>
+          <div class="monitor-stats">
+            <div class="stat-box reveal reveal-delay-1">
+              <div class="stat-value">3</div>
+              <div class="stat-label">Active Models</div>
+            </div>
+            <div class="stat-box reveal reveal-delay-2">
+              <div class="stat-value">7</div>
+              <div class="stat-label">Tasks Queued</div>
+            </div>
+            <div class="stat-box reveal reveal-delay-3">
+              <div class="stat-value">98.7%</div>
+              <div class="stat-label">Uptime</div>
+            </div>
+          </div>
+        </div>
+        <div class="bezel-card reveal reveal-delay-1">
+          <div class="card-title">Agent Activity</div>
+          <div id="agent-list" class="agent-activity-list">
+            <div class="agent-card">
+              <div class="ac-name"><span class="ac-status active"></span>ORCHESTRATOR</div>
+              <div class="ac-model">functiongemma</div>
+            </div>
+            <div class="agent-card">
+              <div class="ac-name"><span class="ac-status busy"></span>RESEARCHER</div>
+              <div class="ac-model">qwen2.5-coder</div>
+            </div>
+            <div class="agent-card">
+              <div class="ac-name"><span class="ac-status idle"></span>CODE AGENT</div>
+              <div class="ac-model">gemma4:e2b</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DIRECTORY PAGE -->
+      <div id="page-directory" class="page">
+        <div class="bezel-card reveal">
+          <div class="card-title">Directory</div>
+          <div class="dir-tree">
+            <div class="dir-item selected"><span class="dir-icon">📁</span>Home</div>
+            <div class="dir-item"><span class="dir-icon">📁</span>Documents</div>
+            <div class="dir-item"><span class="dir-icon">📁</span>Downloads</div>
+            <div class="dir-item"><span class="dir-icon">📁</span>Projects</div>
+          </div>
+        </div>
+        <div class="bezel-card reveal reveal-delay-1">
+          <div class="card-title">Contents</div>
+          <div class="file-list">
+            <div class="file-entry">
+              <span class="dir-icon">📄</span>
+              <span>package.json</span>
+            </div>
+            <div class="file-entry">
+              <span class="dir-icon">📄</span>
+              <span>tsconfig.json</span>
+            </div>
+            <div class="file-entry">
+              <span class="dir-icon">📁</span>
+              <span>src/</span>
+            </div>
+            <div class="file-entry">
+              <span class="dir-icon">📁</span>
+              <span>tests/</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SWARM PAGE -->
+      <div id="page-swarm" class="page">
+        <div class="swarm-canvas-wrap bezel-card reveal">
+          <canvas id="swarm-graph"></canvas>
+        </div>
+        <div class="swarm-panel">
+          <div class="bezel-card reveal reveal-delay-1">
+            <div class="card-title">Agent Swarm</div>
+            <div class="agent-list" id="swarm-agents">
+              <div class="agent-card">
+                <div class="ac-name"><span class="ac-status active"></span>ORCHESTRATOR</div>
+                <div class="ac-model">80%</div>
+              </div>
+              <div class="agent-card">
+                <div class="ac-name"><span class="ac-status busy"></span>RESEARCHER</div>
+                <div class="ac-model">45%</div>
+              </div>
+              <div class="agent-card">
+                <div class="ac-name"><span class="ac-status idle"></span>CODE AGENT</div>
+                <div class="ac-model">0%</div>
+              </div>
+              <div class="agent-card">
+                <div class="ac-name"><span class="ac-status active"></span>ANALYST</div>
+                <div class="ac-model">60%</div>
+              </div>
+              <div class="agent-card">
+                <div class="ac-name"><span class="ac-status complete"></span>EXECUTOR</div>
+                <div class="ac-model">100%</div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="bezel-card reveal reveal-delay-2">
+            <div class="card-title">Model Configuration</div>
+            <div class="swarm-config-list">
+              <div class="setting-row setting-row-inline">
+                <span class="setting-name">Orchestrator</span>
+                <select class="setting-select" id="swarm-orchestrator" onchange="updateSwarmConfig()">
+                  <option value="functiongemma" selected>functiongemma</option>
+                  <option value="qwen2.5-coder:7b">qwen2.5-coder</option>
+                  <option value="gemma4:e2b">gemma4:e2b</option>
+                </select>
+              </div>
+              <div class="setting-row setting-row-inline">
+                <span class="setting-name">Researcher</span>
+                <select class="setting-select" id="swarm-researcher" onchange="updateSwarmConfig()">
+                  <option value="qwen2.5-coder:7b" selected>qwen2.5-coder</option>
+                  <option value="dolphin-phi:latest">dolphin-phi</option>
+                  <option value="gemma4:e2b">gemma4:e2b</option>
+                </select>
+              </div>
+              <div class="setting-row setting-row-inline">
+                <span class="setting-name">Code Agent</span>
+                <select class="setting-select" id="swarm-code" onchange="updateSwarmConfig()">
+                  <option value="gemma4:e2b" selected>gemma4:e2b</option>
+                  <option value="qwen2.5-coder:7b">qwen2.5-coder</option>
+                  <option value="llama3.1:8b">llama3.1:8b</option>
+                </select>
+              </div>
+              <div class="setting-row setting-row-inline">
+                <span class="setting-name">Max Agents</span>
+                <input type="number" class="setting-input" id="swarm-max-agents" value="5" min="1" max="10" style="width: 60px;" onchange="updateSwarmConfig()">
+              </div>
+            </div>
+          </div>
+          
+          <button class="hud-btn reveal reveal-delay-3" onclick="startSwarm()" style="width: 100%; justify-content: center;">
+            <span class="btn-icon">▶</span>
+            LAUNCH SWARM
+          </button>
+        </div>
+      </div>
+
+      <!-- SETTINGS PAGE -->
+      <div id="page-settings" class="page">
+        <div class="bezel-card reveal">
+          <div class="card-title">Configuration</div>
+          <div class="settings-nav">
+            <div class="setting-nav-item active" onclick="switchSettingTab('ai')">AI Providers</div>
+            <div class="setting-nav-item" onclick="switchSettingTab('voice')">Voice</div>
+            <div class="setting-nav-item" onclick="switchSettingTab('display')">Display</div>
+            <div class="setting-nav-item" onclick="switchSettingTab('memory')">Memory</div>
+            <div class="setting-nav-item" onclick="switchSettingTab('security')">Security</div>
+          </div>
+        </div>
+        <div class="settings-content bezel-card reveal reveal-delay-1" id="settings-panel">
+          <!-- Dynamic content loaded by switchSettingTab() -->
+        </div>
+      </div>
+    </main>
+
+    <!-- TICKER -->
+    <div id="ticker">
+      <div id="ticker-inner">
+        JARVIS OS v2.0 READY • OLLAMA: ONLINE • GROQ: STANDBY • GEMINI: STANDBY • MODELS LOADED: 5 • RAM: 12.4GB • UPTIME: 00:00:00 •
+      </div>
+    </div>
+
+    </div>
+
+  <script>
+/* ════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════ */
+let ws = null;
+let startTime = Date.now();
+let uptimeInterval = null;
+let recognizer = null;
+let micOn = false;
+let muted = false;
+let swarmRunning = false;
+let swarmAnimId = null;
+let monitorInterval = null;
+
+/* ════════════════════════════════════════════
+   BOOT SEQUENCE
+═══════════════════════════════════════════ */
+function runBoot() {
+  console.log('[JARVIS] Initializing OS...');
+  launch();
+}
+
+function launch() {
+  startUptime();
+  animateVitals();
+  connectWS();
+  initMonitor();
+  initSwarm();
+}
+
+/* ════════════════════════════════════════════
+   NAVIGATION
+═══════════════════════════════════════════ */
+function switchPage(pageId) {
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.querySelector(`[data-page="${pageId}"]`).classList.add('active');
+  
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const page = document.getElementById(`page-${pageId}`);
+  page.classList.add('active');
+  
+  if (pageId === 'monitor') startMonitor();
+  if (pageId === 'swarm' && !swarmRunning) startSwarm();
+}
+
+document.querySelectorAll('.nav-tab').forEach(tab => {
+  tab.addEventListener('click', () => switchPage(tab.dataset.page));
+});
+
+/* ════════════════════════════════════════════
+   WEBSOCKET
+═══════════════════════════════════════════ */
+function connectWS() {
+  ws = new WebSocket('ws://localhost:3001/ws');
+  
+  ws.onopen = () => {
+    console.log('[WS] Connected');
+    document.getElementById('ws-label').textContent = 'ONLINE';
+    document.getElementById('ws-label').style.color = '#3d9970';
+    addMsg('sys', 'Connected to JARVIS server.');
+  };
+  
+  ws.onclose = () => {
+    console.log('[WS] Disconnected');
+    document.getElementById('ws-label').textContent = 'OFFLINE';
+    document.getElementById('ws-label').style.color = '#d94052';
+    setTimeout(connectWS, 4000);
+  };
+  
+  ws.onmessage = (e) => {
+    try {
+      const data = JSON.parse(e.data);
+      handleMsg(data);
+    } catch (err) { console.error('[WS] Parse error:', err); }
+  };
+}
+
+function handleMsg(data) {
+  switch (data.type) {
+    case 'connected':
+      addMsg('sys', 'JARVIS is online and ready.');
+      break;
+    case 'response':
+      hideTyping();
+      addMsg('bot', data.content || data.message || 'No response');
+      glitchPanel();
+      break;
+    case 'thinking':
+    case 'executing':
+      showTyping(data.message || 'PROCESSING');
+      break;
+    case 'typing':
+      data.show ? showTyping() : hideTyping();
+      break;
+    case 'voice-input':
+      addMsg('user', data.content || data.message || '');
+      break;
+    case 'error':
+      hideTyping();
+      addMsg('sys', `Error: ${data.content || data.message || 'Unknown error'}`);
+      break;
+  }
+}
+
+/* ════════════════════════════════════════════
+   MESSAGES & TTS
+═══════════════════════════════════════════ */
+function speak(text) {
+  if (muted) return;
+  const cleaned = text.replace(/<[^>]*>/g, '').replace(/[*#_]/g, '');
+  const utterance = new SpeechSynthesisUtterance(cleaned);
+  utterance.rate = 1.1;
+  utterance.pitch = 0.95;
+  utterance.volume = 0.8;
+  const voices = speechSynthesis.getVoices();
+  const jarvisVoice = voices.find(v => v.name.includes('Google UK English Male') || v.name.includes('Microsoft David')) || voices[0];
+  if (jarvisVoice) utterance.voice = jarvisVoice;
+  speechSynthesis.speak(utterance);
+}
+
+function addMsg(role, text) {
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = `msg ${role} reveal`;
+  div.innerHTML = text;
+  msgs.appendChild(div);
+  setTimeout(() => { msgs.scrollTop = msgs.scrollHeight; }, 10);
+  
+  if (role === 'bot' && !muted) {
+    setTimeout(() => speak(text), 300);
+  }
+}
+
+function showTyping(label = 'PROCESSING') {
+  document.getElementById('typing').classList.add('active');
+  document.getElementById('typing-lbl').textContent = label;
+}
+
+function hideTyping() {
+  document.getElementById('typing').classList.remove('active');
+}
+
+function glitchPanel() {
+  const cmd = document.getElementById('cmd-wrap');
+  cmd.style.transform = 'translateX(2px)';
+  cmd.style.filter = 'hue-rotate(90deg)';
+  setTimeout(() => {
+    cmd.style.transform = '';
+    cmd.style.filter = '';
+  }, 100);
+}
+
+/* ════════════════════════════════════════════
+   COMMANDS
+═══════════════════════════════════════════ */
+function submitCmd() {
+  const cmd = document.getElementById('cmd');
+  const txt = cmd.value.trim();
+  if (!txt) return;
+  
+  addMsg('user', txt);
+  ws.send(JSON.stringify({ type: 'command', message: txt }));
+  cmd.value = '';
+}
+
+document.getElementById('cmd').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') submitCmd();
+});
+
+/* ════════════════════════════════════════════
+   VOICE
+═══════════════════════════════════════════ */
+function toggleVoice() {
+  if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
+    addMsg('sys', 'Speech recognition not supported.');
+    return;
+  }
+  
+  micOn = !micOn;
+  if (micOn) {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recognizer = new SR();
+    recognizer.onresult = (e) => {
+      const txt = e.results[0][0].transcript;
+      addMsg('user', txt);
+      ws.send(JSON.stringify({type:'command',message:txt}));
+    };
+    recognizer.start();
+  }
+  if (recognizer) micOn ? recognizer.start() : recognizer.stop();
+  addMsg('sys', micOn ? 'Mic activated.' : 'Mic deactivated.');
+}
+
+function toggleMute() {
+  muted = !muted;
+  const btn = document.getElementById('mute-btn');
+  btn.classList.toggle('active');
+  btn.innerHTML = muted 
+    ? '<span class="btn-icon">✕</span>MUTED'
+    : '<span class="btn-icon">♪</span>MUTE';
+}
+
+function killAll() {
+  ws.send(JSON.stringify({type:'command',message:'/kill'}));
+  addMsg('sys', 'Killing all processes...');
+}
+
+/* ════════════════════════════════════════════
+   UTILS
+═══════════════════════════════════════════ */
+function quickCmd(txt) {
+  document.getElementById('cmd').value = txt;
+  submitCmd();
+}
+
+function startUptime() {
+  uptimeInterval = setInterval(() => {
+    const diff = Date.now() - startTime;
+    const h = Math.floor(diff / 3600000).toString().padStart(2,'0');
+    const m = Math.floor((diff % 3600000) / 60000).toString().padStart(2,'0');
+    const s = Math.floor((diff % 60000) / 1000).toString().padStart(2,'0');
+    document.getElementById('uptime').textContent = `${h}:${m}:${s}`;
+  }, 1000);
+}
+
+function animateVitals() {
+  setInterval(() => {
+    ['cpu','mem','net','gpu'].forEach(v => {
+      const val = Math.floor(Math.random() * 40) + 30;
+      document.getElementById(`v-${v}`).style.width = val + '%';
+      document.getElementById(`n-${v}`).textContent = val + '%';
+    });
+  }, 2200);
+}
+
+/* ════════════════════════════════════════════
+   MONITOR PAGE
+═══════════════════════════════════════════ */
+function initMonitor() {
+  const canvas = document.getElementById('sparkline-canvas');
+  const ctx = canvas.getContext('2d');
+  const history = [];
+  
+  monitorInterval = setInterval(() => {
+    history.push(Math.random() * 100);
+    if (history.length > 60) history.shift();
+    
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    const w = canvas.width = canvas.offsetWidth;
+    const h = canvas.height = canvas.offsetHeight;
+    const step = w / 60;
+    
+    const gradient = ctx.createLinearGradient(0, 0, 0, h);
+    gradient.addColorStop(0, 'rgba(0,200,224,0.3)');
+    gradient.addColorStop(1, 'rgba(0,200,224,0)');
+    
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    
+    history.forEach((val, i) => {
+      const x = i * step;
+      const y = h - (val / 100 * h);
+      ctx.lineTo(x, y);
+    });
+    
+    ctx.lineTo(w, h);
+    ctx.closePath();
+    ctx.fill();
+    
+    ctx.strokeStyle = '#00c8e0';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    history.forEach((val, i) => {
+      const x = i * step;
+      const y = h - (val / 100 * h);
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  }, 500);
+}
+
+function startMonitor() {
+  if (!monitorInterval) initMonitor();
+}
+
+/* ════════════════════════════════════════════
+   SWARM PAGE
+═══════════════════════════════════════════ */
+let agents = [
+  {id:'orch',name:'ORCHESTRATOR',model:'functiongemma',status:'active',task:'Coordinating swarm',progress:80,x:400,y:300,vx:0,vy:0},
+  {id:'res',name:'RESEARCHER',model:'qwen2.5-coder',status:'busy',task:'Web research',progress:45,x:250,y:200,vx:0,vy:0},
+  {id:'code',name:'CODE AGENT',model:'gemma4:e2b',status:'idle',task:'Writing code',progress:0,x:550,y:200,vx:0,vy:0},
+  {id:'analyst',name:'ANALYST',model:'dolphin-phi',status:'active',task:'Analyzing data',progress:60,x:300,y:400,vx:0,vy:0},
+  {id:'mem',name:'MEMORY MGR',model:'functiongemma',status:'idle',task:'Storing context',progress:0,x:500,y:400,vx:0,vy:0},
+  {id:'exec',name:'EXECUTOR',model:'qwen2.5-coder',status:'complete',task:'Executing tasks',progress:100,x:400,y:500,vx:0,vy:0}
+];
+
+const connections = [
+  ['orch','res'],['orch','code'],['orch','analyst'],['orch','mem'],['orch','exec'],
+  ['res','analyst'],['analyst','exec']
+];
+
+function initSwarm() {}
+
+function startSwarm() {
+  if (swarmRunning) return;
+  swarmRunning = true;
+  
+  const canvas = document.getElementById('swarm-graph');
+  const ctx = canvas.getContext('2d');
+  canvas.width = canvas.offsetWidth;
+  canvas.height = canvas.offsetHeight;
+  
+  function tick() {
+    ctx.fillStyle = 'rgba(5,5,7,0.3)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    agents.forEach(a => {
+      a.vx += (canvas.width/2 - a.x) * 0.003;
+      a.vy += (canvas.height/2 - a.y) * 0.003;
+      agents.forEach(b => {
+        if (a.id === b.id) return;
+        const dx = a.x - b.x;
+        const dy = a.y - b.y;
+        const d = Math.sqrt(dx*dx + dy*dy) + 1;
+        a.vx += 8000 / (d*d) * (dx/d);
+        a.vy += 8000 / (d*d) * (dy/d);
+      });
+      a.vx *= 0.88; a.vy *= 0.88;
+      a.x += a.vx; a.y += a.vy;
+    });
+    
+    ctx.strokeStyle = 'rgba(0,200,224,0.25)';
+    ctx.lineWidth = 1;
+    connections.forEach(([id1,id2]) => {
+      const a = agents.find(a => a.id === id1);
+      const b = agents.find(a => a.id === id2);
+      if (a && b) {
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.quadraticCurveTo((a.x+b.x)/2-50, (a.y+b.y)/2, b.x, b.y);
+        ctx.stroke();
+      }
+    });
+    
+    agents.forEach(a => {
+      const color = {idle:'#00c8e0',active:'#3d9970',busy:'#c9a84c',complete:'#3d9970',error:'#d94052'}[a.status];
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(a.x, a.y, 30, 0, Math.PI*2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(a.x, a.y, 20, 0, Math.PI*2);
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.font = '10px Geist';
+      ctx.textAlign = 'center';
+      ctx.fillText(a.name, a.x, a.y + 45);
+    });
+    
+    swarmAnimId = requestAnimationFrame(tick);
+  }
+  tick();
+}
+
+/* ════════════════════════════════════════════
+   SETTINGS
+═══════════════════════════════════════════ */
+const settingsPanels = {
+  ai: `
+    <div class="setting-group">
+      <div class="setting-label">Local Models (Ollama)</div>
+      <div class="setting-row">
+        <span class="setting-name">Default Model</span>
+        <select class="setting-select" id="setting-main-model" onchange="saveSetting('mainModel', this.value)">
+          <option value="qwen2.5-coder:7b" selected>qwen2.5-coder:7b</option>
+          <option value="gemma4:e2b">gemma4:e2b</option>
+          <option value="llama3.1:8b">llama3.1:8b</option>
+          <option value="mistral:7b">mistral:7b</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <span class="setting-name">Fast Model</span>
+        <select class="setting-select" id="setting-fast-model" onchange="saveSetting('fastModel', this.value)">
+          <option value="dolphin-phi:latest" selected>dolphin-phi:latest</option>
+          <option value="phi3:14b">phi3:14b</option>
+          <option value="qwen2.5:0.5b">qwen2.5:0.5b</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <span class="setting-name">Vision Model</span>
+        <select class="setting-select" id="setting-vision-model" onchange="saveSetting('visionModel', this.value)">
+          <option value="llava:7b" selected>llava:7b</option>
+          <option value="llava-phi3:latest">llava-phi3:latest</option>
+        </select>
+      </div>
+    </div>
+    <div class="setting-group">
+      <div class="setting-label">Cloud Providers</div>
+      <div class="setting-row">
+        <span class="setting-name">Groq API Key</span>
+        <input type="password" class="setting-input" placeholder="Enter API key..." onchange="saveSetting('groqKey', this.value)">
+      </div>
+      <div class="setting-row">
+        <span class="setting-name">Gemini API Key</span>
+        <input type="password" class="setting-input" placeholder="Enter API key..." onchange="saveSetting('geminiKey', this.value)">
+      </div>
+      <div class="setting-row">
+        <span class="setting-name">OpenRouter API Key</span>
+        <input type="password" class="setting-input" placeholder="Enter API key..." onchange="saveSetting('openrouterKey', this.value)">
+      </div>
+      <div class="setting-row">
+        <span class="setting-name">Cloud Fallback</span>
+        <div class="setting-toggle active" id="setting-cloud-fallback" onclick="toggleSetting(this)"></div>
+      </div>
+    </div>
+    <div class="setting-group">
+      <div class="setting-label">Timeouts</div>
+      <div class="setting-row">
+        <span class="setting-name">Request Timeout (ms)</span>
+        <input type="number" class="setting-input" value="25000" style="width: 100px;" onchange="saveSetting('timeout', this.value)">
+      </div>
+    </div>
+  `,
+  voice: `
+    <div class="setting-group">
+      <div class="setting-label">Text-to-Speech</div>
+      <div class="setting-row">
+        <span class="setting-name">TTS Enabled</span>
+        <div class="setting-toggle active" id="setting-tts" onclick="toggleSetting(this); toggleMuteFromSettings()"></div>
+      </div>
+      <div class="setting-row">
+        <span class="setting-name">Speech Rate</span>
+        <input type="range" min="0.5" max="2" step="0.1" value="1.1" style="width: 100px;" onchange="saveSetting('ttsRate', this.value)">
+      </div>
+      <div class="setting-row">
+        <span class="setting-name">Voice</span>
+        <select class="setting-select" onchange="saveSetting('ttsVoice', this.value)">
+          <option value="default">Default</option>
+          <option value="google">Google UK Male</option>
+          <option value="microsoft">Microsoft David</option>
+        </select>
+      </div>
+    </div>
+    <div class="setting-group">
+      <div class="setting-label">Speech-to-Text</div>
+      <div class="setting-row">
+        <span class="setting-name">STT Enabled</span>
+        <div class="setting-toggle active" id="setting-stt" onclick="toggleSetting(this)"></div>
+      </div>
+      <div class="setting-row">
+        <span class="setting-name">Language</span>
+        <select class="setting-select" onchange="saveSetting('sttLang', this.value)">
+          <option value="en-US" selected>English (US)</option>
+          <option value="en-GB">English (UK)</option>
+          <option value="auto">Auto-detect</option>
+        </select>
+      </div>
+    </div>
+  `,
+  display: `
+    <div class="setting-group">
+      <div class="setting-label">Theme</div>
+      <div class="setting-row">
+        <span class="setting-name">Color Scheme</span>
+        <select class="setting-select" onchange="saveSetting('theme', this.value)">
+          <option value="dark" selected>Dark (Cyan/Gold)</option>
+          <option value="light">Light</option>
+          <option value="matrix">Matrix Green</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <span class="setting-name">Animations</span>
+        <div class="setting-toggle active" id="setting-animations" onclick="toggleSetting(this)"></div>
+      </div>
+    </div>
+    <div class="setting-group">
+      <div class="setting-label">Chat Display</div>
+      <div class="setting-row">
+        <span class="setting-name">Show Timestamps</span>
+        <div class="setting-toggle" id="setting-timestamps" onclick="toggleSetting(this)"></div>
+      </div>
+      <div class="setting-row">
+        <span class="setting-name">Message Preview</span>
+        <div class="setting-toggle active" id="setting-preview" onclick="toggleSetting(this)"></div>
+      </div>
+      <div class="setting-row">
+        <span class="setting-name">Auto-scroll</span>
+        <div class="setting-toggle active" id="setting-autoscroll" onclick="toggleSetting(this)"></div>
+      </div>
+    </div>
+  `,
+  memory: `
+    <div class="setting-group">
+      <div class="setting-label">Chat History</div>
+      <div class="setting-row">
+        <span class="setting-name">Session Memory</span>
+        <div class="setting-toggle active" id="setting-session" onclick="toggleSetting(this)"></div>
+      </div>
+      <div class="setting-row">
+        <span class="setting-name">Max History (messages)</span>
+        <input type="number" class="setting-input" value="100" style="width: 80px;" onchange="saveSetting('maxHistory', this.value)">
+      </div>
+      <div class="setting-row">
+        <span class="setting-name">Context Window</span>
+        <select class="setting-select" onchange="saveSetting('contextWindow', this.value)">
+          <option value="2048">2K tokens</option>
+          <option value="4096" selected>4K tokens</option>
+          <option value="8192">8K tokens</option>
+        </select>
+      </div>
+    </div>
+    <div class="setting-group">
+      <div class="setting-label">Persistent Memory</div>
+      <div class="setting-row">
+        <span class="setting-name">Save Memories</span>
+        <div class="setting-toggle active" id="setting-persistent" onclick="toggleSetting(this)"></div>
+      </div>
+      <div class="setting-row">
+        <span class="setting-name">Recall Similar</span>
+        <div class="setting-toggle active" id="setting-recall" onclick="toggleSetting(this)"></div>
+      </div>
+    </div>
+  `,
+  security: `
+    <div class="setting-group">
+      <div class="setting-label">Privacy</div>
+      <div class="setting-row">
+        <span class="setting-name">Local Processing Only</span>
+        <div class="setting-toggle active" id="setting-local-only" onclick="toggleSetting(this)"></div>
+      </div>
+      <div class="setting-row">
+        <span class="setting-name">Log Commands</span>
+        <div class="setting-toggle active" id="setting-logging" onclick="toggleSetting(this)"></div>
+      </div>
+    </div>
+    <div class="setting-group">
+      <div class="setting-label">API Security</div>
+      <div class="setting-row">
+        <span class="setting-name">Validate Keys</span>
+        <div class="setting-toggle active" id="setting-validate" onclick="toggleSetting(this)"></div>
+      </div>
+      <div class="setting-row">
+        <span class="setting-name">Rate Limiting</span>
+        <div class="setting-toggle active" id="setting-rate-limit" onclick="toggleSetting(this)"></div>
+      </div>
+    </div>
+  `
+};
+
+function switchSettingTab(tab) {
+  document.querySelectorAll('.setting-nav-item').forEach(i => i.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('settings-panel').innerHTML = settingsPanels[tab] || settingsPanels.ai;
+}
+
+function toggleSetting(el) {
+  el.classList.toggle('active');
+}
+
+function toggleMuteFromSettings() {
+  const ttsEnabled = document.getElementById('setting-tts')?.classList.contains('active');
+  muted = !ttsEnabled;
+  document.getElementById('mute-btn').classList.toggle('active', muted);
+  document.getElementById('mute-btn').innerHTML = muted 
+    ? '<span class="btn-icon">✕</span>MUTED'
+    : '<span class="btn-icon">♪</span>MUTE';
+}
+
+function saveSetting(key, value) {
+  console.log('[Settings] Saved:', key, '=', value);
+}
+
+// Initialize with AI tab
+document.getElementById('settings-panel').innerHTML = settingsPanels.ai;
+
+/* ════════════════════════════════════════════
+   SWARM CONFIG
+═══════════════════════════════════════════ */
+function updateSwarmConfig() {
+  const config = {
+    orchestrator: document.getElementById('swarm-orchestrator')?.value || 'functiongemma',
+    researcher: document.getElementById('swarm-researcher')?.value || 'qwen2.5-coder',
+    codeAgent: document.getElementById('swarm-code')?.value || 'gemma4:e2b',
+    maxAgents: document.getElementById('swarm-max-agents')?.value || 5
+  };
+  console.log('[Swarm] Config updated:', config);
+  return config;
+}
+
+/* ════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════ */
+runBoot();
+  </script>
+</body>
+</html>
